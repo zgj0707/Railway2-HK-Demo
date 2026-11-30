@@ -43,6 +43,38 @@ mergeInto(LibraryManager.library, {
       return null;
     }
 
+    // 官方小游戏 API：tap.createRewardedVideoAd({ adUnitId: '1054324' })
+    // 广告位来自 TapTap 后台（App 1055070 竖屏激励视频），每次请求独立实例，关闭后由 GC 回收
+    if (typeof window !== "undefined" && window.tap && typeof window.tap.createRewardedVideoAd === "function") {
+      try {
+        var rewardedAd = window.tap.createRewardedVideoAd({ adUnitId: "1054324" });
+        rewardedAd.onError(function (err) {
+          sendResult(false, false, (err && (err.errCode || err.code)) || "AD_ERROR",
+            (err && (err.errMsg || err.message)) || "ad error");
+        });
+        rewardedAd.onClose(function (res) {
+          var ended = res && res.isEnded === true;
+          if (ended) sendResult(true, false, "", "ok");
+          else sendResult(false, true, "MANUAL_CLOSE", "用户提前关闭广告");
+        });
+        Promise.resolve(rewardedAd.load()).then(function () {
+          var shown = rewardedAd.show();
+          if (shown && typeof shown.catch === "function") {
+            shown.catch(function (err) {
+              sendResult(false, false, (err && (err.errCode || err.code)) || "SHOW_FAILED",
+                (err && (err.errMsg || err.message)) || "ad show failed");
+            });
+          }
+        }).catch(function (err) {
+          sendResult(false, false, (err && (err.errCode || err.code)) || "LOAD_FAILED",
+            (err && (err.errMsg || err.message)) || "ad load failed");
+        });
+      } catch (e) {
+        sendResult(false, false, "EXCEPTION", e && e.message ? e.message : "ad invoke exception");
+      }
+      return;
+    }
+
     var adFn = resolveAdFn();
     if (adFn) {
       try {

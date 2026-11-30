@@ -26,7 +26,8 @@ public sealed class TapTapSdkBridgeHost : MonoBehaviour
 
 public partial class DemoBootstrap
 {
-    const float AdWatchdogTimeoutSeconds = 18f;
+    // 官方激励视频通常 15–30 秒，18 秒会在播放中途误判超时并吞掉奖励，这里放宽到 120 秒
+    const float AdWatchdogTimeoutSeconds = 120f;
 
 #if UNITY_WEBGL && !UNITY_EDITOR
     [DllImport("__Internal")] static extern int TapTapJS_IsAvailable();
