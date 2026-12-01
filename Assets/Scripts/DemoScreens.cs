@@ -674,22 +674,23 @@ public partial class DemoBootstrap
         {
             if (shopCategory == 0) BuildFleetCollection(pg.transform, 2);
             else if (shopCategory == 1) BuildShopLiveries(pg.transform);
-            else BuildShopThemes(pg.transform);
+            else if (shopCategory == 2) BuildShopThemes(pg.transform);
+            else BuildShopTrainSkins(pg.transform);
             BuildShopSidebar(pg.transform);
         }
         BuildFleetNavigation(pg.transform, tab);
     }
     void BuildShopSidebar(Transform page)
     {
-        var rail = Rect("ShopSidebar", page, 28, PgH - 550, 136, 304);
+        var rail = Rect("ShopSidebar", page, 28, PgH - 648, 136, 402);
         Rounded(rail, CardBg); SoftShadow(rail);
-        string[] cats = { "机车", "涂装", "风格" };
+        string[] cats = { "机车", "涂装", "风格", "车皮" };
         Color activeBg = new Color(Matcha.r, Matcha.g, Matcha.b, 0.25f);
         for (int i = 0; i < cats.Length; i++)
         {
             int cat = i;
             bool selected = shopCategory == i;
-            var btn = Btn(rail.transform, "ShopCat" + i, cats[i], 25, 6, 206 - i * 98, 124, 88,
+            var btn = Btn(rail.transform, "ShopCat" + i, cats[i], 25, 6, 304 - i * 98, 124, 88,
                 selected ? activeBg : new Color(Paper2.r, Paper2.g, Paper2.b, 0.72f),
                 () => { shopCategory = cat; OpenFleetTab(2); });
             TInk(btn, selected ? Ink : InkSoft);
@@ -1371,7 +1372,7 @@ public partial class DemoBootstrap
         bool freeByScenery = IsSkinFreeByScenery(skin);
         if (!alreadyOwned && payIfNeeded && !freeByScenery && coins < LineSkinPrices[skin])
         {
-            Toast("金币不足，还差 ¥" + FormatShortfall(LineSkinPrices[skin] - coins) + "（可点击看片免费领）");
+            NotifyOrOfferDiamondSupply("金币不足，还差 ¥" + FormatShortfall(LineSkinPrices[skin] - coins) + "（可点击看片免费领）", false, LineSkinPrices[skin] - coins);
             return;
         }
         BeginUndo("线路涂装");
@@ -1524,7 +1525,7 @@ public partial class DemoBootstrap
             else
             {
                 var buy = Btn(card.transform, "Buy" + i, freeScenery ? "免费领" : "¥" + FormatCoins(LineSkinPrices[i]), 21, cardWidth - 336, 33, 150, 76, freeScenery ? Matcha : Paper2, () => {
-                    if (!freeScenery && coins < LineSkinPrices[skin]) { Toast("金币不足，还差 ¥" + FormatShortfall(LineSkinPrices[skin] - coins) + "（可看片解锁）"); return; }
+                    if (!freeScenery && coins < LineSkinPrices[skin]) { NotifyOrOfferDiamondSupply("金币不足，还差 ¥" + FormatShortfall(LineSkinPrices[skin] - coins) + "（可看片解锁）", false, LineSkinPrices[skin] - coins); return; }
                     BeginUndo("解锁线路涂装");
                     if (!freeScenery) coins -= LineSkinPrices[skin];
                     ownedLineSkins.Add(skin);
@@ -1635,14 +1636,14 @@ public partial class DemoBootstrap
                     var altBtn = Btn(card.transform, "AltTheme" + i, altLabel, 21, altX, 16, altW, 68, techFree ? Matcha : Paper2, () => {
                         if (t == 1)
                         {
-                            if (coins < coinCost) { Toast("金币不足 ¥" + FormatCoins(coinCost) + "（可先看片试用或集赞解锁）"); return; }
+                            if (coins < coinCost) { NotifyOrOfferDiamondSupply("金币不足 ¥" + FormatCoins(coinCost) + "（可先看片试用或集赞解锁）", false, coinCost - coins); return; }
                             BeginUndo("解锁界面风格"); coins -= coinCost; ownedThemes.Add(t); EndUndo();
                         }
                         else if (t == 2)
                         {
                             if (techDone.Count < 12)
                             {
-                                if (coins < coinCost) { Toast("研究满 12 项科技可免费领，或花 ¥" + FormatCoins(coinCost) + " 解锁"); return; }
+                                if (coins < coinCost) { NotifyOrOfferDiamondSupply("研究满 12 项科技可免费领，或花 ¥" + FormatCoins(coinCost) + " 解锁", false, coinCost - coins); return; }
                                 BeginUndo("解锁界面风格"); coins -= coinCost; ownedThemes.Add(t); EndUndo();
                             }
                             else { ownedThemes.Add(t); }
@@ -1659,7 +1660,7 @@ public partial class DemoBootstrap
                             }
                             else
                             {
-                                Toast("需 " + diamondCost + " 钻或 ¥" + FormatCoins(coinCost) + "（推荐看片免费试用）");
+                                NotifyOrOfferDiamondSupply("需 " + diamondCost + " 钻或 ¥" + FormatCoins(coinCost) + "（推荐看片免费试用）", false, coinCost - coins);
                                 return;
                             }
                         }
@@ -2266,7 +2267,7 @@ public partial class DemoBootstrap
 
             var redeemBtn = Btn(bondBox.transform, "RedeemBondBtn", "提前赎回 ¥" + redeemCost + "（省半息）", 22, 20f, 26f, 446f, 84f, Vermilion, () => {
                 int cost = BondEarlyRedeemCost();
-                if (coins < cost) { Toast("提前赎回需 ¥" + cost + "，金币不足"); return; }
+                if (coins < cost) { NotifyOrOfferDiamondSupply("提前赎回需 ¥" + cost + "，金币不足", false, cost - coins); return; }
                 BeginUndo("提前赎回债券");
                 coins -= cost;
                 bondDaysLeft = 0; bondPrincipal = 0; bondDailyDue = 0; bondSubsidized = false; bondsRepaid++;
@@ -2312,7 +2313,7 @@ public partial class DemoBootstrap
         var loanBtn = Btn(loanRow.transform, "LoanBtn", loanOutstanding ? "归还 ¥500" : "申请 ¥500", 24, cW - 282f, 21f, 262f, 72f, Indigo, () => {
             if (loanOutstanding)
             {
-                if (coins < 500) { Toast("金币不足，暂无法还款"); return; }
+                if (coins < 500) { NotifyOrOfferDiamondSupply("金币不足，暂无法还款", false, 500 - coins); return; }
                 BeginUndo("归还周转金"); coins -= 500; loanOutstanding = false;
             }
             else
@@ -2789,5 +2790,199 @@ public partial class DemoBootstrap
             }
             { var entry = card.AddComponent<FleetCardEntrance>(); entry.delay = Mathf.Min(visible - 1, 5) * 0.025f; }
         }
+    }
+
+    sealed class MainTrainSkinSpec
+    {
+        public readonly string name, previewArt;
+        public readonly Color hull, trim;
+        public MainTrainSkinSpec(string name, string art, Color hull, Color trim) { this.name = name; previewArt = art; this.hull = hull; this.trim = trim; }
+    }
+    static readonly MainTrainSkinSpec[] MainTrainSkins = {
+        new MainTrainSkinSpec("原厂车皮", "", Color.white, Color.gray),
+        new MainTrainSkinSpec("山岚暖砂", "PageArt/train_skin_1", new Color(.65f,.45f,.29f), new Color(.86f,.69f,.43f)),
+        new MainTrainSkinSpec("玄铁护行", "PageArt/train_skin_2", new Color(.27f,.30f,.33f), new Color(.9f,.3f,.16f)),
+        new MainTrainSkinSpec("白鹭清风", "PageArt/train_skin_3", new Color(.94f,.96f,.94f), new Color(.2f,.7f,.6f)),
+        new MainTrainSkinSpec("朝霞流金", "PageArt/train_skin_4", new Color(.82f,.36f,.16f), new Color(.95f,.72f,.25f)),
+        new MainTrainSkinSpec("紫霄夜行", "PageArt/train_skin_5", new Color(.24f,.13f,.4f), new Color(1f,.26f,.67f))
+    };
+    static int MainTrainSkinCount => MainTrainSkins.Length;
+    readonly HashSet<int> ownedTrainSkins = new HashSet<int> { 0 };
+    readonly Dictionary<int, int> equippedModelTrainSkins = new Dictionary<int, int>();
+    int GetDefaultTrainSkinForModel(int model) => equippedModelTrainSkins.TryGetValue(model, out int id) && ownedTrainSkins.Contains(id) ? id : 0;
+    void UnlockMainTrainSkin(int id) { if (id > 0 && id < MainTrainSkinCount && ownedTrainSkins.Add(id)) SaveGame(); }
+    void RefreshMainTrainVisuals()
+    {
+        foreach (var line in lines) if (lineVisuals.TryGetValue(line.id, out var lv)) {
+            foreach (var train in lv.trains) if (train) { train.SetActive(false); Destroy(train); }
+            lv.trains.Clear(); lv.trainRts.Clear(); lv.trainActive.Clear(); lv.trainLastSt.Clear(); SyncLineTrainVisuals(line, lv);
+        }
+        trainsDirty = true;
+    }
+    void ApplyTrainSkinToAllOfModel(int model, int id)
+    {
+        if (model < 0 || model >= LocoNames.Length || id < 0 || id >= MainTrainSkinCount || !ownedTrainSkins.Contains(id)) return;
+        if (id == 0) equippedModelTrainSkins.Remove(model); else equippedModelTrainSkins[model] = id;
+        foreach (var v in researchVehicles) if (v.node == model) v.skinId = id;
+        SaveGame(); RefreshMainTrainVisuals();
+    }
+    void ApplyTrainSkinToSingleVehicle(ResearchVehicle v, int id)
+    {
+        if (v == null || !researchVehicles.Contains(v) || id < 0 || id >= MainTrainSkinCount || !ownedTrainSkins.Contains(id)) return;
+        v.skinId = id; SaveGame(); RefreshMainTrainVisuals();
+    }
+    void AddTrainSkinArt(Transform parent, MainTrainSkinSpec spec, float x, float y, float width, float height)
+    {
+        var frame = Rect("SkinArt", parent, x, y, width, height);
+        var tex = Resources.Load<Texture2D>(spec.previewArt);
+        if (tex == null) { Img(frame, spec.hull).raycastTarget = false; return; }
+        var image = frame.AddComponent<RawImage>(); image.texture = tex; image.raycastTarget = false;
+        var fit = frame.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent; fit.aspectRatio = (float)tex.width / tex.height;
+    }
+    void BuildShopTrainSkins(Transform page)
+    {
+        Txt(page, "主线车皮 · 纯外观，不影响属性", 23, InkSoft, 178, PgH - 235, 800, 38, TextAnchor.MiddleLeft);
+        var content = FleetScroll(page, 172, PgH - 255, MainTrainSkinCount * 174f, 150f, "shop:trainskins");
+        float h = content.sizeDelta.y, w = content.sizeDelta.x;
+        for (int i = 1; i < MainTrainSkinCount; i++) {
+            int id = i; var spec = MainTrainSkins[id]; bool owned = ownedTrainSkins.Contains(id);
+            var card = Rect("TrainSkin" + id, content, 0, h - i * 174f, w, 158); Rounded(card, CardBg);
+            AddTrainSkinArt(card.transform, spec, 16, 28, 132, 100);
+            Txt(card.transform, spec.name, 25, Ink, 160, 100, w - 410, 40, TextAnchor.MiddleLeft);
+            Txt(card.transform, owned ? "已领取 · 全车型适用" : "免费领取 · 全车型适用", 19, InkSoft, 160, 40, w - 410, 50, TextAnchor.MiddleLeft);
+            TInk(Btn(card.transform, "Preview", "预览", 20, w - 232, 42, 104, 72, Paper2, () => OpenTrainSkinPreviewPopup(id)), Ink);
+            TInk(Btn(card.transform, "Equip", owned ? "装配" : "领取", 20, w - 120, 42, 104, 72, Matcha, () => { if (!ownedTrainSkins.Contains(id)) { UnlockMainTrainSkin(id); OpenFleetTab(2); } else OpenTrainSkinModelPicker(id); }), Color.white);
+        }
+    }
+    void OpenTrainSkinPreviewPopup(int id)
+    {
+        if (id <= 0 || id >= MainTrainSkinCount) return;
+        var p = OpenPopup(MainTrainSkins[id].name + " · 车皮预览", 720, 940);
+        AddTrainSkinArt(p.transform, MainTrainSkins[id], 70, 130, 800, 460);
+        TInk(Btn(p.transform, "Close", "关闭", 24, 320, 35, 300, 70, Paper2, ClosePanel), Ink);
+    }
+    void OpenTrainSkinModelPicker(int id)
+    {
+        var p = OpenPopup("选择装配车型", 1000, 1100);
+        var content = FleetScroll(p.transform, 40, 840, LocoNames.Length * 62f, 0, "shop:skinmodels");
+        float h = content.sizeDelta.y, w = content.sizeDelta.x;
+        for (int i = 0; i < LocoNames.Length; i++) {
+            int model = i; bool active = GetDefaultTrainSkinForModel(model) == id;
+            var b = Btn(content, "Model" + i, LocoNames[i] + (active ? " · 已装配（点击恢复原皮）" : " · 装配"), 22, 0, h - (i + 1) * 62f, w, 56, Paper2,
+                () => { ApplyTrainSkinToAllOfModel(model, active ? 0 : id); OpenTrainSkinModelPicker(id); });
+            TInk(b, Ink);
+        }
+    }
+    void OpenDiamondExchangePopup()
+    {
+        var popup = OpenPopup("钻石补给 · 兑换中心", 760, 880, "diamond_exchange");
+        int gems = Mathf.FloorToInt(diamonds);
+        float pw = 880f, pad = 36f, cw = pw - pad * 2f;
+
+        // 顶部当前资产汇总条
+        var wallet = Rect("WalletCard", popup.transform, pad, 536f, cw, 92f);
+        Rounded(wallet, Paper2);
+        var walletLbl = Txt(wallet.transform,
+            $"当前钻石 {gems}  ·  科研点 {Mathf.FloorToInt(rp)} RP  ·  资金 ¥{FormatCoins(coins)}",
+            28, Ink, 24f, 14f, cw - 48f, 64f, TextAnchor.MiddleCenter);
+        FitSingleLine(walletLbl, 28);
+
+        void TryExchangeRp(int amount)
+        {
+            int curGems = Mathf.FloorToInt(diamonds);
+            if (amount <= 0 || curGems < amount)
+            {
+                PlayErrorSfx();
+                Toast(amount <= 0 ? "当前暂无可兑换的钻石" : $"钻石不足（需要 {amount}，当前 {curGems}）");
+                return;
+            }
+            BeginUndo("钻石购买科研点");
+            diamonds -= amount;
+            rp += amount;
+            RecalcIncome(); EndUndo(); RefreshHUD();
+            PlayCoinSfx();
+            Toast($"已消耗 {amount} 钻石，获得 {amount} RP");
+            OpenDiamondExchangePopup();
+        }
+
+        void TryExchangeCoins(int diamondCost)
+        {
+            int curGems = Mathf.FloorToInt(diamonds);
+            if (diamondCost <= 0 || curGems < diamondCost)
+            {
+                PlayErrorSfx();
+                Toast(diamondCost <= 0 ? "当前暂无可兑换的钻石" : $"钻石不足（需要 {diamondCost}，当前 {curGems}）");
+                return;
+            }
+            float gain = diamondCost * 10000f;
+            BeginUndo("钻石兑换资金");
+            diamonds -= diamondCost;
+            coins += gain;
+            RecalcIncome(); EndUndo(); RefreshHUD();
+            PlayCoinSfx();
+            Toast($"已消耗 {diamondCost} 钻石，兑换资金 ¥{FormatCoins(gain)}");
+            OpenDiamondExchangePopup();
+        }
+
+        // 区块一：1:1 购买 RP 科研点
+        var rpCard = Rect("RpExchangeCard", popup.transform, pad, 316f, cw, 198f);
+        Rounded(rpCard, CardBg);
+        var rpTitle = Txt(rpCard.transform, "科研点补给（1 钻石 = 1 RP）", 28, Indigo, 24f, 110f, cw - 48f, 44f, TextAnchor.MiddleLeft);
+        FitSingleLine(rpTitle, 28);
+
+        int[] rpAmounts = { 10, 50, 100, Mathf.Max(1, gems) };
+        string[] rpLabels = { "+10 RP\n10 钻", "+50 RP\n50 钻", "+100 RP\n100 钻", gems > 0 ? $"全部兑换\n{gems} 钻" : "全部兑换\n0 钻" };
+        float bw = (cw - 48f - 36f) * 0.25f;
+        for (int i = 0; i < 4; i++)
+        {
+            int amt = rpAmounts[i];
+            bool enough = gems >= amt && gems > 0;
+            var btn = Btn(rpCard.transform, "BuyRp_" + i, rpLabels[i], 21, 24f + i * (bw + 12f), 16f, bw, 74f,
+                enough ? Indigo : new Color(0.76f, 0.74f, 0.70f, 0.85f), () => TryExchangeRp(amt));
+            TInk(btn, Color.white);
+        }
+
+        // 区块二：1:10000 兑换资金
+        var coinCard = Rect("CoinExchangeCard", popup.transform, pad, 98f, cw, 198f);
+        Rounded(coinCard, CardBg);
+        var coinTitle = Txt(coinCard.transform, "铁道资金兑换（1 钻石 = ¥10,000）", 28, new Color(0.56f, 0.36f, 0.08f), 24f, 110f, cw - 48f, 44f, TextAnchor.MiddleLeft);
+        FitSingleLine(coinTitle, 28);
+
+        int[] coinCosts = { 1, 5, 10, 50 };
+        string[] coinLabels = { "+¥1万\n1 钻", "+¥5万\n5 钻", "+¥10万\n10 钻", "+¥50万\n50 钻" };
+        for (int i = 0; i < 4; i++)
+        {
+            int cost = coinCosts[i];
+            bool enough = gems >= cost;
+            var btn = Btn(coinCard.transform, "BuyCoins_" + i, coinLabels[i], 21, 24f + i * (bw + 12f), 16f, bw, 74f,
+                enough ? Gold : new Color(0.76f, 0.74f, 0.70f, 0.85f), () => TryExchangeCoins(cost));
+            TInk(btn, enough ? new Color(0.24f, 0.16f, 0.04f) : Color.white);
+        }
+
+        // 底部来源提示
+        var tip = Txt(popup.transform, "钻石来源：名胜打卡（+20）、机车里程碑（+50/+60）、每日任务及公司标书", 21, InkSoft, pad, 34f, cw, 40f, TextAnchor.MiddleCenter);
+        FitSingleLine(tip, 21);
+    }
+
+    void NotifyOrOfferDiamondSupply(string fallbackToast, bool forRp, double shortfall)
+    {
+        int gems = Mathf.FloorToInt(diamonds);
+        Toast(fallbackToast);
+        if (shortfall <= 0f)
+        {
+            return;
+        }
+        int needGems = forRp ? (int)Math.Min(int.MaxValue, Math.Ceiling(shortfall)) : (int)Math.Min(int.MaxValue, Math.Ceiling(shortfall / 10000d));
+        var pop = OpenPopup(forRp ? "科研点不足 · 钻石补给" : "资金不足 · 钻石补给", 350, 740, "diamond_shortfall");
+        string gapStr = forRp ? ((int)Math.Min(int.MaxValue, Math.Ceiling(shortfall)) + " RP") : ("¥" + FormatShortfall(shortfall));
+        string hint = $"还差 {gapStr}。\n当前拥有 {gems} 颗钻石（需约 {needGems} 颗），可前往兑换补给；钻石不足时可通过名胜打卡和机车里程碑获取。";
+        Txt(pop.transform, hint, 25, InkSoft, 34f, 128f, 672f, 118f, TextAnchor.MiddleLeft);
+        var cancel = Btn(pop.transform, "CancelSupply", "暂不兑换", 24, 34f, 30f, 220f, 76f, Paper2, () => ClosePanel(true));
+        TInk(cancel, Ink);
+        var go = Btn(pop.transform, "OpenSupply", "打开钻石兑换 ▸", 24, 274f, 30f, 432f, 76f, forRp ? Indigo : Gold, () => {
+            ClosePanel(false);
+            OpenDiamondExchangePopup();
+        });
+        TInk(go, forRp ? Color.white : new Color(0.24f, 0.16f, 0.04f));
     }
 }

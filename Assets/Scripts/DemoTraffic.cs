@@ -255,7 +255,7 @@ public partial class DemoBootstrap
         return levelCap * hubScale * PassengerScale * ResearchFactor(ResearchEffect.Station) * CoTechStationCapMult() * StationTalentCapMult(i);
     }
     // 单方向单区段的日化运力；不同区段可由不同乘客复用。
-    float FleetCapacity(Line line) { return 4000f * RunningTrains(line) * FleetTrait(line, 1, true) * ResearchFactor(ResearchEffect.Capacity) * (SkinCategory(GetLineSkin(line)) == 4 ? 1.08f : 1f) * LineTalentCapMult(line); }
+    float FleetCapacity(Line line) { if (IsInEventSandbox()) return SandboxSavedLineCapacity(FindSandboxLine(line), GetOrCreateEventSandbox(activeSandboxEventId)); return 4000f * RunningTrains(line) * FleetTrait(line, 1, true) * ResearchFactor(ResearchEffect.Capacity) * (SkinCategory(GetLineSkin(line)) == 4 ? 1.08f : 1f) * LineTalentCapMult(line); }
     float LineCapacity(Line line) { return FleetCapacity(line); }
     int hkEconomicAnchor = -2, macauEconomicAnchor = -2;
     Vector2 EconomicPosition(int index)

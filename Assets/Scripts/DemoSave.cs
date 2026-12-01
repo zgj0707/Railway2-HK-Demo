@@ -80,12 +80,16 @@ public partial class DemoBootstrap
     [Serializable] sealed class SavedStation { public string key, customName; public int level, trafficEvent; public bool built, closed; public float riderBonus; public int facLevel; }
     [Serializable] sealed class SavedScenery { public string key; public bool found, unlocked; }
     [Serializable] sealed class SavedLine { public int id, trains, todayRevenue; public int skin = -1; public bool baseRemoved; public string name; public Color color; public List<string> stations; public int[] dispatch; public float fare, todayGross, todayMaintenance, todayTrack; public List<int> recent; }
-    [Serializable] sealed class SavedVehicle { public int node, lineId; }
+    [Serializable] sealed class SavedVehicle { public int node, lineId, skinId; }
     [Serializable] sealed class SavedFrozenLine { public int lineId; public float[] revenue, demand, served, peak; public bool[] valid; }
     [Serializable] sealed class SaveData {
         public int version=1, day, speed, nextId, dailyBaseline, theme; public double coins; public float diamonds, rp, clock, researchClock;
         public bool macau, guangdong, loan, music; public string region;
         public List<SavedStation> stations = new List<SavedStation>(); public List<SavedScenery> scenery = new List<SavedScenery>();
+        public int activeTrainSkin;
+        public List<int> trainSkins = new List<int>();
+        public List<int> equippedTrainSkinModels = new List<int>();
+        public List<int> equippedTrainSkinIds = new List<int>();
         public List<SavedLine> lines = new List<SavedLine>(); public List<SavedVehicle> vehicles = new List<SavedVehicle>();
         public List<string> tech = new List<string>(), story = new List<string>(); public List<int> skins = new List<int>();
         public List<int> themes = new List<int>();
@@ -228,7 +232,16 @@ public partial class DemoBootstrap
         techDone.Clear(); techDone.AddRange(data.tech);
         researchVehicles.Clear(); foreach(var item in data.vehicles)
             if (item != null && item.node >= 0 && item.node < LocoNames.Length)
-                researchVehicles.Add(new ResearchVehicle { node=item.node, lineId=restoredLines.Exists(l => l.id == item.lineId) ? item.lineId : 0 });
+                researchVehicles.Add(new ResearchVehicle { node=item.node, lineId=restoredLines.Exists(l => l.id == item.lineId) ? item.lineId : 0, skinId=item.skinId });
+        ownedTrainSkins.Clear(); ownedTrainSkins.Add(0);
+        if (data.trainSkins != null) foreach (int id in data.trainSkins) if (id > 0 && id < MainTrainSkinCount) ownedTrainSkins.Add(id);
+        equippedModelTrainSkins.Clear();
+        if (data.equippedTrainSkinModels != null && data.equippedTrainSkinIds != null)
+            for (int i = 0; i < Mathf.Min(data.equippedTrainSkinModels.Count, data.equippedTrainSkinIds.Count); i++) {
+                int model = data.equippedTrainSkinModels[i], id = data.equippedTrainSkinIds[i];
+                if (model >= 0 && model < LocoNames.Length && id > 0 && id < MainTrainSkinCount && ownedTrainSkins.Contains(id)) equippedModelTrainSkins[model] = id;
+            }
+        foreach (var v in researchVehicles) if (v.skinId < 0 || v.skinId >= MainTrainSkinCount || !ownedTrainSkins.Contains(v.skinId)) v.skinId = 0;
         storySeen.Clear(); foreach(var item in data.story) storySeen.Add(item); ownedLineSkins.Clear(); foreach(int item in data.skins) ownedLineSkins.Add(item);
         ownedThemes.Clear(); ownedThemes.Add(0);
         if (data.themes != null) foreach (int item in data.themes) if (item >= 0 && item < Themes.Length) ownedThemes.Add(item);
@@ -331,7 +344,9 @@ public partial class DemoBootstrap
         foreach(var s in stations) data.stations.Add(new SavedStation { key=StationSaveKey(s), customName=string.IsNullOrEmpty(s.customName) ? "" : s.customName, level=s.level, trafficEvent=s.trafficEvent, built=s.built, closed=s.closed, riderBonus=s.riderBonus, facLevel=s.facLevel });
         foreach(var s in sceneries) data.scenery.Add(new SavedScenery { key=ScenerySaveKey(s), found=s.found, unlocked=s.unlocked });
         foreach(var l in lines) { var record=new SavedLine { id=l.id, name=l.name, color=l.color, skin=l.skin, trains=l.trains, baseRemoved=!l.hasBaseTrain, dispatch=(int[])l.dispatch.Clone(), fare=l.fare, todayGross=l.todayGross, todayMaintenance=l.todayMaintenance, todayTrack=l.todayTrack, todayRevenue=l.todayRevenue, recent=new List<int>(l.recent), stations=new List<string>() }; foreach(int i in l.st) record.stations.Add(StationSaveKey(stations[i])); data.lines.Add(record); }
-        foreach(var v in researchVehicles) data.vehicles.Add(new SavedVehicle { node=v.node, lineId=v.lineId });
+        data.trainSkins.AddRange(ownedTrainSkins);
+        foreach (var kv in equippedModelTrainSkins) { data.equippedTrainSkinModels.Add(kv.Key); data.equippedTrainSkinIds.Add(kv.Value); }
+        foreach(var v in researchVehicles) data.vehicles.Add(new SavedVehicle { node=v.node, lineId=v.lineId, skinId=v.skinId });
         data.tech.AddRange(techDone); data.story.AddRange(storySeen); data.skins.AddRange(ownedLineSkins);
         data.themes.AddRange(ownedThemes);
         foreach (var kv in adWatchCounts) { data.adKeys.Add(kv.Key); data.adCounts.Add(kv.Value); }
@@ -355,6 +370,7 @@ public partial class DemoBootstrap
     void RequestSaveGame(float delay = 0.85f)
     {
         if (!saveReady || saveBlocked) return;
+        if (IsInEventSandbox()) { SaveGame(); return; }
         unchecked { saveRevision++; }
         saveDirty = true;
         saveDebounceTimer = delay;
@@ -368,7 +384,7 @@ public partial class DemoBootstrap
         saveDebounceTimer = 0f;
         autosaveTimer = 0f;
         try {
-            var data = CaptureSaveData();
+            var data = IsInEventSandbox() ? CaptureMainSaveDuringSandbox() : CaptureSaveData();
             PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(data)); PlayerPrefs.Save();
 #if UNITY_EDITOR
             if (DevTestSaveSyncEnabled) WriteDevTestSaveToDisk(data);
@@ -377,7 +393,7 @@ public partial class DemoBootstrap
     }
     void TickAutosave()
     {
-        if (!saveReady || saveBlocked) return;
+        if (!saveReady || saveBlocked || IsInEventSandbox()) return;
         float dt = Time.unscaledDeltaTime;
         bool interacting = draft.Count > 0 || lineInsertActive || Input.GetMouseButton(0) || Input.touchCount > 0;
         saveIdleSeconds = interacting ? 0f : saveIdleSeconds + dt;
@@ -484,7 +500,7 @@ public partial class DemoBootstrap
         hasYesterdayReport = false; yesterdayReport = null;
         estimatingResearchProfit = false; hasForecastSignature = false;
         frozenTraffic.Clear(); lineForecasts.Clear(); operatingRates.Clear();
-        pendingCheckin.Clear(); storyQueue.Clear();
+        pendingCheckin.Clear(); storyQueue.Clear(); ClearNarrativeBubbles();
         scrollPositions.Clear(); scrollViews.Clear();
         // Keep generations monotonic so an old same-frame callback cannot match a new binding.
         foreach (var key in new List<string>(scrollBindingVersions.Keys)) NextScrollBinding(key);

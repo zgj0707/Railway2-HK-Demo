@@ -33,7 +33,7 @@ public partial class DemoBootstrap : MonoBehaviour
         public int id;
         public string name, customName; public float x, y; public int level; public bool built, closed; public int trafficEvent;
         public bool portal, county; public string portalTo, portalTo2, city; public int administrativeCode; public string region = "汐港"; public float otherX, otherY, thirdX, thirdY;
-        public float riderBonus; public int facLevel;
+        public float riderBonus; public float waiting; public int facLevel;
         public Station(string n,float px,float py){name=n;x=px;y=py;level=1;}
     }
     [Serializable] public class Scenery { public string name; public float x,y; public bool natural; public bool found, unlocked; public string triggerStation; public string region = "汐港"; }
@@ -160,10 +160,11 @@ public partial class DemoBootstrap : MonoBehaviour
 
     class LineSegmentVisual
     {
-        public int from, to;
-        public Vector2 basePos, baseOffset;
+        public int from, to, logicSegIndex;
+        public Vector2 basePos, baseOffset, hitEnd, hitEndOffset;
         public GameObject casing, body, core, hit;
         public Image coreImg;
+        public LinePolylineGraphic poly;
         public Color baseCoreColor;
         public void SetVisible(bool visible)
         {
@@ -551,7 +552,7 @@ public partial class DemoBootstrap : MonoBehaviour
         topBarDiaRt = c3.GetComponent<RectTransform>();
         var diaIcon = Rect("Icon", c3.transform, 12, 18, 52, 52); Img(diaIcon, Sakura, spriteDiamond).raycastTarget = false;
         diamondTxt = Txt(c3.transform, "20", 42, Ink, 66, 19, 102, 54, TextAnchor.MiddleCenter);
-        Btn(c3.transform, "DiamondInfo", "?", 32, 172, 14, 62, 64, Matcha, () => Toast("钻石可通过名胜打卡和机车里程碑获得"));
+        Btn(c3.transform, "DiamondInfo", "?", 32, 172, 14, 62, 64, Matcha, OpenDiamondExchangePopup);
 
         var gb = Btn(bar.transform, "Gear", "设置", 27, 24, -32, 86, 68, CardBg, OpenAudioSettings);
         topBarGearRt = gb.GetComponent<RectTransform>();
@@ -567,6 +568,8 @@ public partial class DemoBootstrap : MonoBehaviour
         mb.GetComponentInChildren<Text>().color = Indigo;
         Img(Rect("StampTop", mb.transform, 10, 61, 88, 5), Vermilion, spriteRound).raycastTarget = false;
         SoftShadow(mb.gameObject);
+        var eb = Btn(bar.transform, "EventSandbox", "限时活动", 23, 850, -32, 150, 68, CardBg, OpenEventScreen);
+        TInk(eb, Indigo); SoftShadow(eb.gameObject);
         lastDisplayedMinute = -1; lastDisplayedDay = -1;
         lastHudCoinsText = ""; lastHudIncomeText = ""; lastHudDiamonds = int.MinValue; lastHudProgress = int.MinValue;
     }
@@ -928,6 +931,14 @@ public partial class DemoBootstrap : MonoBehaviour
             foreach (var tr in lv.trains) if (tr) tr.transform.localScale = Vector3.one * k;
             foreach (var seg in lv.segments)
             {
+                if (seg.poly) { seg.poly.SetWidths(9.2f * k, 2.5f * k); seg.poly.ApplyPointOffsetScale(k); }
+                if (seg.hit) {
+                    Vector2 a = seg.basePos + seg.baseOffset * k, b = seg.hitEnd + seg.hitEndOffset * k;
+                    var rt = seg.hit.GetComponent<RectTransform>(); Vector2 d = b - a;
+                    rt.anchoredPosition = a; rt.sizeDelta = new Vector2(d.magnitude, rt.sizeDelta.y);
+                    rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                    continue;
+                }
                 if (seg.baseOffset.sqrMagnitude < 0.0001f) continue;
                 Vector2 p = seg.basePos + seg.baseOffset * k;
                 if (seg.casing) seg.casing.GetComponent<RectTransform>().anchoredPosition = p;
@@ -1517,7 +1528,7 @@ public partial class DemoBootstrap : MonoBehaviour
     {
         if (a == b || !StationInRegion(a, currentRegion) || !StationInRegion(b, currentRegion)) return false;
         // 交界站可像普通站一样过站与闭环，仅禁止两座交界站直接相连，避免跨图归属二义性。
-        if (stations[a].portal && stations[b].portal) { Toast("请通过区域内普通站连接交界站"); return false; }
+        if (!IsInEventSandbox() && stations[a].portal && stations[b].portal) { Toast("请通过区域内普通站连接交界站"); return false; }
         bool closeLoop = draft.Count >= 3 && b == draft[0] && !IsLoop(draft);
         if (draft.Contains(b) && !closeLoop) { Toast("同一条线不能重复经过同一站"); return false; }
         draft.Add(b); draftCost = DraftCostOf(draft);
@@ -1527,7 +1538,7 @@ public partial class DemoBootstrap : MonoBehaviour
     void FinishDraft()
     {
         if (draft.Count < 2) { CancelDraft(); return; }
-        if (draftCost > coins) { Toast("金币不足：还差 ¥" + FormatShortfall(draftCost - coins)); CancelDraft(); return; }
+        if (!IsInEventSandbox() && draftCost > coins) { NotifyOrOfferDiamondSupply("金币不足：还差 ¥" + FormatShortfall(draftCost - coins), false, draftCost - coins); CancelDraft(); return; }
         int cost = draftCost;
         var snapshot = new List<int>(draft);
         int from = snapshot[0];
@@ -1548,7 +1559,7 @@ public partial class DemoBootstrap : MonoBehaviour
         return count;
     }
     int RegionLineLimit(string region) { return RegionStationCount(region) / 2; }
-    int LineLimit() { return RegionLineLimit(currentRegion); }
+    int LineLimit() { return IsInEventSandbox() ? GetSandboxLineLimit(activeSandboxEventId) : RegionLineLimit(currentRegion); }
     bool PathTouchesRegion(List<int> path, string region)
     {
         for (int i = 0; i + 1 < path.Count; i++) if (SegmentRegion(path[i], path[i + 1]) == region) return true;
@@ -1556,6 +1567,7 @@ public partial class DemoBootstrap : MonoBehaviour
     }
     int RegionLineCount(string region)
     {
+        if (IsInEventSandbox()) return lines.Count;
         int count = 0; foreach (var line in lines) if (PathTouchesRegion(line.st, region)) count++;
         return count;
     }
@@ -1566,11 +1578,12 @@ public partial class DemoBootstrap : MonoBehaviour
         ClosePanel(true);
         var line = new Line { id = nextLineId, name = nextLineId + " 号线", color = LineColors[(nextLineId-1) % LineColors.Length] };
         line.st = new List<int>(snapshot);
-        lines.Add(line); coins -= cost;
-        BuildStationsOnPath(snapshot);
+        if (activeSandboxEventId == EventIdAshDome && GetAshFreeVehicles(GetOrCreateEventSandbox(activeSandboxEventId)) < 1) { Toast(AshNoVehiclesToast); return; }
+        lines.Add(line); if (!IsInEventSandbox()) { coins -= cost; BuildStationsOnPath(snapshot); }
         ClearDraftState();
-        CreateLineVisuals(); RefreshAllLines(); RefreshStationDots(); RecalcIncome(); RefreshHUD();
+        CreateLineVisuals(); if (IsInEventSandbox()) { SyncMainLinesToSandbox(); SaveSandboxStorage(); } RefreshAllLines(); RefreshStationDots(); RecalcIncome(); RefreshHUD();
         nextLineId++;
+        if (IsInEventSandbox()) { SyncMainLinesToSandbox(); SaveSandboxStorage(); EndUndo(); return; }
         CheckSceneryOnLine(snapshot);
         QueueStory("new_line", "不被看好的新线", "有人说这条线不会有乘客。首班车靠站时，等车的人却排到了街角。\n你把时刻表贴上墙：从今天起，这座城市多了一条路。");
         CheckLineStory(line);
@@ -1588,9 +1601,10 @@ public partial class DemoBootstrap : MonoBehaviour
         BeginUndo("延长线路");
         ClosePanel(true);
         line.st = new List<int>(newPath);
-        coins -= cost; BuildStationsOnPath(draftStations);
+        if (!IsInEventSandbox()) { coins -= cost; BuildStationsOnPath(draftStations); }
         ClearDraftState();
-        CreateLineVisuals(); RefreshAllLines(); RefreshStationDots(); RecalcIncome(); RefreshHUD();
+        CreateLineVisuals(); if (IsInEventSandbox()) { SyncMainLinesToSandbox(); SaveSandboxStorage(); } RefreshAllLines(); RefreshStationDots(); RecalcIncome(); RefreshHUD();
+        if (IsInEventSandbox()) { EndUndo(); return; }
         CheckSceneryOnLine(draftStations);
         CheckLineStory(line);
         PlayBuildSfx(); TriggerHaptic(18);
@@ -1882,6 +1896,7 @@ public partial class DemoBootstrap : MonoBehaviour
         }
     }
     // ---------- draft drag visuals ----------
+    LinePolylineGraphic smoothDragPreview;
     List<GameObject> draftSegs = new List<GameObject>();
     void ClearDraftSegs()
     {
@@ -1890,16 +1905,16 @@ public partial class DemoBootstrap : MonoBehaviour
     }
     void AddDraftSeg(int a, int b, int segIdx = -1, bool animate = false)
     {
-        var p1 = Pos(a); var p2 = Pos(b); var d = p2 - p1;
-        var go = Rect("DSeg", lineLayer, p1.x, p1.y, d.magnitude, 14.5f * overlayZoom);
-        var drt = go.GetComponent<RectTransform>(); drt.pivot = new Vector2(0, 0.5f);
+        var controls = new List<Vector2>(); var indices = new List<int>();
+        for (int i = 0; i < draft.Count; i++) { controls.Add(Pos(draft[i])); indices.Add(Mathf.Min(i, draft.Count - 2)); }
+        var sampled = new List<Vector2>(); var mapping = new List<int>(); var points = new List<Vector2>();
+        TerrainField.SampleSafeCatmullRomPolyline(currentRegion, controls, IsLoop(draft), sampled, mapping, indices);
+        for (int i = 0; i < mapping.Count; i++) if (mapping[i] == segIdx) { if (points.Count == 0) points.Add(sampled[i]); points.Add(sampled[i + 1]); }
         float need = segIdx >= 0 && segIdx < draftSegNeeds.Count ? draftSegNeeds[segIdx] : DraftPairNeedScore(a, b);
-        var img = Img(go, NeedColorGradient(need), spriteHandStroke);
-        img.type = Image.Type.Sliced; img.raycastTarget = false;
-        drt.localRotation = Quaternion.Euler(0,0, Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
-        zoomRects.Add(new ZoomRect(drt, 14.5f));
+        var go = Rect("DSegPoly", lineLayer, 0, 0, W, H);
+        var poly = go.AddComponent<LinePolylineGraphic>(); poly.raycastTarget = false;
+        poly.SetPolyline(points, Vector2.zero, NeedColorGradient(need), new Color(1, 1, 1, 0.35f), 14.5f * overlayZoom, 2.5f * overlayZoom);
         draftSegs.Add(go);
-        if (animate) go.AddComponent<DraftSegGrow>();
     }
     void RedrawDraft()
     {
@@ -1961,31 +1976,55 @@ public partial class DemoBootstrap : MonoBehaviour
             Color coreColor = skin >= 0 ? Color.Lerp(trim, Color.white, 0.35f) : new Color(1f, 0.98f, 0.92f, 0.56f);
             coreColor.a = skin >= 0 ? 0.78f : 0.56f;
             float totalLen = 0f;
-            for (int i = 0; i < line.st.Count - 1; i++)
+            for (int first = 0; first < line.st.Count - 1; )
             {
-                string sr = SegmentRegion(line.st[i], line.st[i + 1]);
-                Vector2 baseOffset = ComputeCachedOffset(line.id, line.st[i], line.st[i + 1], sr);
-                if (sr != null)
+                string sr = SegmentRegion(line.st[first], line.st[first + 1]);
+                if (sr == null) { first++; continue; }
+                int last = first;
+                while (last + 1 < line.st.Count - 1 && SegmentRegion(line.st[last + 1], line.st[last + 2]) == sr) last++;
+                var controls = new List<Vector2>();
+                var controlIndices = new List<int>();
+                for (int j = first; j <= last + 1; j++) { controls.Add(PosInRegion(line.st[j], sr)); controlIndices.Add(Mathf.Min(j, last)); }
+                var sampled = new List<Vector2>(); var indices = new List<int>();
+                TerrainField.SampleSafeCatmullRomPolyline(sr, controls, first == 0 && last == line.st.Count - 2 && IsLoop(line.st), sampled, indices, controlIndices);
+                var offsets = new List<Vector2>();
+                for (int j = 0; j < sampled.Count; j++)
                 {
-                    Vector2 pa = PosInRegion(line.st[i], sr), pb = PosInRegion(line.st[i + 1], sr);
-                    float segLen = Vector2.Distance(pa, pb);
-                    totalLen += segLen;
-                    lv.cachedSegs.Add(new CachedTrainSegment {
-                        stationA = line.st[i], stationB = line.st[i + 1], region = sr,
-                        posA = pa, posB = pb, baseOffset = baseOffset,
-                        length = segLen, angleDeg = Mathf.Atan2(pb.y - pa.y, pb.x - pa.x) * Mathf.Rad2Deg
-                    });
+                    Vector2 left = j > 0 ? ComputeCachedOffset(line.id, line.st[indices[j - 1]], line.st[indices[j - 1] + 1], sr) : Vector2.zero;
+                    Vector2 right = j < indices.Count ? ComputeCachedOffset(line.id, line.st[indices[j]], line.st[indices[j] + 1], sr) : Vector2.zero;
+                    offsets.Add(j == 0 ? right : j == sampled.Count - 1 ? left : (left + right) * 0.5f);
                 }
-                if (sr != currentRegion) continue;
-                Vector2 offset = baseOffset * overlayZoom;
-                Vector2 basePos = Pos(line.st[i]);
-                Color bodyColor = line.color;
-                bodyColor.a = 0.94f;
-                var segBody = AddSeg(line.st[i], line.st[i+1], bodyColor, 9.2f, lineLayer, offset, spriteHandStroke);
-                var trackCore = AddSeg(line.st[i], line.st[i+1], coreColor, 2.5f, lineLayer, offset, spriteHandStroke);
-                var hit = AddSeg(line.st[i], line.st[i+1], new Color(1,1,1,0f), 34, lineLayer, offset);
-                var lt = hit.AddComponent<LineTapPress>(); lt.boot = this; lt.lineId = line.id; lt.segment = i;
-                lv.segments.Add(new LineSegmentVisual { from = line.st[i], to = line.st[i + 1], basePos = basePos, baseOffset = baseOffset, body = segBody, core = trackCore, hit = hit, coreImg = trackCore.GetComponent<Image>(), baseCoreColor = coreColor });
+                for (int j = 0; j < indices.Count; j++)
+                {
+                    int i = indices[j]; Vector2 pa = sampled[j], pb = sampled[j + 1];
+                    float len = Vector2.Distance(pa, pb); totalLen += len;
+                    lv.cachedSegs.Add(new CachedTrainSegment { stationA = line.st[i], stationB = line.st[i + 1], region = sr,
+                        posA = pa, posB = pb, baseOffset = ComputeCachedOffset(line.id, line.st[i], line.st[i + 1], sr), length = len,
+                        angleDeg = Mathf.Atan2(pb.y - pa.y, pb.x - pa.x) * Mathf.Rad2Deg });
+                }
+                if (sr == currentRegion && sampled.Count >= 2)
+                {
+                    Color bodyColor = line.color; bodyColor.a = 0.94f;
+                    var polyGo = Rect("LinePoly", lineLayer, 0, 0, W, H);
+                    var poly = polyGo.AddComponent<LinePolylineGraphic>(); poly.raycastTarget = false;
+                    poly.SetPolyline(sampled, Vector2.zero, bodyColor, coreColor, 9.2f * overlayZoom, 2.5f * overlayZoom, indices);
+                    poly.SetPointOffsets(offsets, overlayZoom);
+                    for (int i = first; i <= last; i++)
+                        lv.segments.Add(new LineSegmentVisual { from = line.st[i], to = line.st[i + 1], logicSegIndex = i,
+                            poly = poly, baseCoreColor = coreColor });
+                    for (int j = 0; j < indices.Count; j++)
+                    {
+                        int i = indices[j]; Vector2 a = sampled[j] + offsets[j] * overlayZoom, b = sampled[j + 1] + offsets[j + 1] * overlayZoom;
+                        Vector2 d = b - a;
+                        var hit = Rect("LineHit", lineLayer, a.x, a.y, d.magnitude, 34f * overlayZoom);
+                        var rt = hit.GetComponent<RectTransform>(); rt.pivot = new Vector2(0, 0.5f); rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+                        Img(hit, new Color(1, 1, 1, 0)); zoomRects.Add(new ZoomRect(rt, 34f));
+                        var tap = hit.AddComponent<LineTapPress>(); tap.boot = this; tap.lineId = line.id; tap.segment = i;
+                        lv.segments.Add(new LineSegmentVisual { from = line.st[i], to = line.st[i + 1], logicSegIndex = i,
+                            basePos = sampled[j], hitEnd = sampled[j + 1], baseOffset = offsets[j], hitEndOffset = offsets[j + 1], hit = hit });
+                    }
+                }
+                first = last + 1;
             }
             lv.cachedTotalLength = totalLen;
             lineVisuals[line.id] = lv;
@@ -2013,8 +2052,16 @@ public partial class DemoBootstrap : MonoBehaviour
         t.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0.5f);
         t.transform.localScale = Vector3.one * overlayZoom;
         var chassis = Img(t, new Color(0.18f, 0.16f, 0.13f, 0.95f), spriteWhite); chassis.raycastTarget = false;
+        Color bodyColor = line.color;
+        {
+            var assigned = researchVehicles.FindAll(v => v.lineId == line.id);
+            if (assigned.Count > 0) {
+                int cosmetic = assigned[Mathf.Min(carIndex, assigned.Count - 1)].skinId;
+                if (cosmetic > 0 && cosmetic < MainTrainSkinCount && ownedTrainSkins.Contains(cosmetic)) { bodyColor = MainTrainSkins[cosmetic].hull; trim = MainTrainSkins[cosmetic].trim; }
+            }
+        }
         var body = Rect("Body", t.transform, 1, 1, 32, 12);
-        var bimg = Img(body, line.color, spriteWhite); bimg.raycastTarget = false;
+        var bimg = Img(body, bodyColor, spriteWhite); bimg.raycastTarget = false;
         if (skin >= 0)
         {
             Color stripeColor = SkinCategory(skin) == 3 ? new Color(1f, 0.88f, 0.45f, 0.95f) : trim;
@@ -2111,10 +2158,11 @@ public partial class DemoBootstrap : MonoBehaviour
             foreach (var seg in lv.segments)
             {
                 var img = seg.coreImg;
-                if (!img) continue;
+                if (!img && !seg.poly) continue;
                 string key = line.id + ":" + Mathf.Min(seg.from, seg.to) + ":" + Mathf.Max(seg.from, seg.to);
                 float load = traffic.lineSegLoad.TryGetValue(key, out float val) ? val : 0f;
-                img.color = CongestionShiftedColor(seg.baseCoreColor, load);
+                if (img) img.color = CongestionShiftedColor(seg.baseCoreColor, load);
+                if (seg.poly) seg.poly.SetLogicSegmentCoreColor(seg.logicSegIndex, CongestionShiftedColor(seg.baseCoreColor, load));
             }
         }
     }
@@ -2247,6 +2295,7 @@ public partial class DemoBootstrap : MonoBehaviour
     bool StationInRegion(int i, string region) { return stations[i].region == region || (stations[i].portal && (stations[i].portalTo == region || stations[i].portalTo2 == region)); }
     string SegmentRegion(int a, int b)
     {
+        if (IsInEventSandbox()) return currentRegion;
         if (StationInRegion(a, "汐港") && StationInRegion(b, "汐港")) return "汐港";
         if (StationInRegion(a, "镜屿") && StationInRegion(b, "镜屿")) return "镜屿";
         if (StationInRegion(a, "榕川") && StationInRegion(b, "榕川")) return "榕川";
@@ -2259,7 +2308,7 @@ public partial class DemoBootstrap : MonoBehaviour
         return new Vector2(MAP_X + (third ? s.thirdX : other ? s.otherX : s.x)*MAP_W,
             MAP_Y + (third ? s.thirdY : other ? s.otherY : s.y)*MAP_H);
     }
-    Vector2 Pos(int i) { return PosInRegion(i, currentRegion); }
+    Vector2 Pos(int i) { return IsInEventSandbox() ? new Vector2(stations[i].x, stations[i].y) : PosInRegion(i, currentRegion); }
 
     void RefreshAllLines()
     {
@@ -2267,22 +2316,23 @@ public partial class DemoBootstrap : MonoBehaviour
         RefreshStationDots();
     }
 
+    readonly List<Vector2> dragPreviewControls = new List<Vector2>(3);
+    readonly List<Vector2> dragPreviewPoints = new List<Vector2>(64);
+    readonly List<int> dragPreviewIndices = new List<int>(64);
+
     void Update()
     {
         EnsureResponsiveLayout();
         float dt = Time.deltaTime;
         TickAudioCrossfade(Time.unscaledDeltaTime);
         TickTapTapSdkBridge();
-        TickStoryProgressionTimer(dt);
+        if (!IsInEventSandbox()) TickStoryProgressionTimer(dt);
         TickAutosave();
+        TickEventSandbox(Time.unscaledDeltaTime);
         UpdateRegionalMarkers(false);
         TickPress(dt);
         if (lineInsertActive) { TickDragEdgeAutoPan(dt); UpdateLineInsert(Input.mousePosition); }
-        TickClock(dt);
-        TickStationTraffic(dt);
-        TickStory();
-        TickResearch(dt);
-        TickProgressiveForecasts();
+        if (!IsInEventSandbox()) { TickClock(dt); TickStationTraffic(dt); TickStory(); TickNarrativeBubbles(); TickResearch(dt); TickProgressiveForecasts(); }
         TickFloaters(dt);
         UpdateMetroMapOverlay();
         bool mapVisible = pageRoot == null && sceneryViewer == null && metroMapPageRoot == null;
@@ -2317,6 +2367,7 @@ public partial class DemoBootstrap : MonoBehaviour
                 pulseIdx = -1;
             }
         }
+        if (!dragging && smoothDragPreview) smoothDragPreview.gameObject.SetActive(false);
         if (dragging && draft.Count > 0 && previewImg)
         {
             if (dragFrom < 0) dragFrom = draft[draft.Count-1];
@@ -2338,7 +2389,16 @@ public partial class DemoBootstrap : MonoBehaviour
             float blend = 1f - Mathf.Exp(-14f * dt);
             draftPreviewNeed = Mathf.Lerp(draftPreviewNeed, targetNeed, blend);
             draftPreviewColor = Color.Lerp(draftPreviewColor, NeedColorGradient(draftPreviewNeed), blend);
-            previewImg.color = draftPreviewColor;
+            previewImg.color = new Color(0, 0, 0, 0);
+            if (!smoothDragPreview) { var go = Rect("SmoothDragPreview", previewLayer, 0, 0, W, H); smoothDragPreview = go.AddComponent<LinePolylineGraphic>(); smoothDragPreview.raycastTarget = false; }
+            var previewControls = dragPreviewControls; previewControls.Clear();
+            if (draft.Count > 1) previewControls.Add(Pos(draft[draft.Count - 2]));
+            previewControls.Add(p1); previewControls.Add(end);
+            var previewPoints = dragPreviewPoints; var previewIndices = dragPreviewIndices;
+            TerrainField.SampleSafeCatmullRomPolyline(currentRegion, previewControls, false, previewPoints, previewIndices);
+            if (previewControls.Count > 2) { int cut = previewIndices.FindIndex(x => x == 1); if (cut > 0) previewPoints.RemoveRange(0, cut); }
+            smoothDragPreview.gameObject.SetActive(true);
+            smoothDragPreview.SetPolyline(previewPoints, Vector2.zero, draftPreviewColor, new Color(1,1,1,0.35f), 14.5f * overlayZoom, 2.5f * overlayZoom);
             if (dragTip) { dragTip.rectTransform.anchoredPosition = end; dragTip.color = draftPreviewColor; }
             hoverStation = hov;
             if (!backtracked && hov >= 0 && hov != dragFrom)
@@ -2668,12 +2728,12 @@ public partial class DemoBootstrap : MonoBehaviour
                     int stA = hitSeg.stationA, stB = hitSeg.stationB;
                     if (!stations[stA].closed)
                     {
-                        float dA = Vector2.Distance(pos, hitSeg.posA);
+                        float dA = Vector2.Distance(pos, PosInRegion(stA, hitSeg.region));
                         if (dA < best) { best = dA; near = stA; }
                     }
                     if (!stations[stB].closed)
                     {
-                        float dB = Vector2.Distance(pos, hitSeg.posB);
+                        float dB = Vector2.Distance(pos, PosInRegion(stB, hitSeg.region));
                         if (dB < best) { near = stB; }
                     }
                     if (near >= 0 && near != lv.trainLastSt[0])
@@ -2704,6 +2764,7 @@ public partial class DemoBootstrap : MonoBehaviour
     float TechMult() { return Mathf.Max(0.1f, 1f + ResearchBonus()); }
     void RecalcIncome(bool immediate = false)
     {
+        if (IsInEventSandbox()) { UpdateSandboxTraffic(GetOrCreateEventSandbox(activeSandboxEventId)); return; }
         RebuildForecasts(!immediate);
         traffic = trafficSlots[DispatchSlot()];
         RebuildOperatingRates();
@@ -2915,6 +2976,17 @@ public partial class DemoBootstrap : MonoBehaviour
             if (!isPopup || IsNeonThemeActive()) SoftShadow(activePanel);
         }
 
+        if (effectiveKey == "diamond_exchange" || effectiveKey == "diamond_shortfall")
+        {
+            foreach (var layer in new[] { scrim, panelShadow, activePanel })
+            {
+                if (!layer) continue;
+                var layerCanvas = layer.GetComponent<Canvas>() ?? layer.AddComponent<Canvas>();
+                layerCanvas.overrideSorting = true;
+                layerCanvas.sortingOrder = layer == scrim ? 900 : layer == panelShadow ? 901 : 902;
+                if (layer != panelShadow && !layer.GetComponent<GraphicRaycaster>()) layer.AddComponent<GraphicRaycaster>();
+            }
+        }
         activePanelKey = effectiveKey;
         var heading = Txt(activePanel.transform, title, isPopup ? 34 : 32, Ink, 26, h - 64, w - 110, 46, TextAnchor.MiddleLeft);
         FitSingleLine(heading, isPopup ? 34 : 32);
@@ -3007,7 +3079,7 @@ public partial class DemoBootstrap : MonoBehaviour
         float barY = topBarGo ? topBarGo.GetComponent<RectTransform>().anchoredPosition.y : (RootH - 310f);
         float toastY = barY - (zoomNotice && zoomNotice.activeSelf ? 102f : 38f);
         toastGo = Rect("Toast", root, safeL + (safeW - 620f) * 0.5f, toastY, 620, 68);
-        var toastCanvas = toastGo.AddComponent<Canvas>(); toastCanvas.overrideSorting = true; toastCanvas.sortingOrder = 200;
+        var toastCanvas = toastGo.AddComponent<Canvas>(); toastCanvas.overrideSorting = true; toastCanvas.sortingOrder = 999; toastGo.transform.SetAsLastSibling();
         Rounded(toastGo, new Color(0.17f,0.15f,0.13f,0.88f)); SoftShadow(toastGo);
         toastGo.GetComponent<Image>().raycastTarget = false;
         toastTxt = Txt(toastGo.transform, msg, 24, new Color(1,0.97f,0.9f), 16, 8, 588, 52, TextAnchor.MiddleCenter);
@@ -4255,3 +4327,4 @@ public class DraggablePanel : MonoBehaviour, IBeginDragHandler, IDragHandler
         target.anchoredPosition = next;
     }
 }
+

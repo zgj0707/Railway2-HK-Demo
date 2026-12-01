@@ -205,24 +205,22 @@ public partial class DemoBootstrap
         TInk(bgmToggle, musicEnabled ? Color.white : Ink);
         var nowPlaying = Txt(bgmCard.transform, "正在播放：" + CurrentBgmDisplayTitle(), 24, Indigo, cardPad, 214f, cardInnerW, 40f, TextAnchor.MiddleLeft);
         FitSingleLine(nowPlaying, 24);
-        string[] modeNames = { "场景联动", "经典长曲", "仅区域曲" };
+        string[] modeNames = { "随机播放", "单曲循环", "跟随区域" };
         const float modeGap = 14f;
-        float modeBtnW = (cardInnerW - modeGap * (modeNames.Length - 1)) / modeNames.Length;
+        float modeBtnW = (cardInnerW - modeGap * 2) / 3;
         for (int m = 0; m < modeNames.Length; m++)
         {
-            int modeVal = m;
-            bool active = bgmPlayMode == modeVal;
-            var mb = Btn(bgmCard.transform, "BgmMode_" + m, active ? modeNames[m] + " ✓" : modeNames[m], 24,
-                cardPad + m * (modeBtnW + modeGap), 140f, modeBtnW, 64f, active ? Indigo : Paper2, () => { SetBgmPlayMode(modeVal); OpenAudioSettings(); });
+            int modeVal = m; bool active = bgmPlayMode == m;
+            var mb = Btn(bgmCard.transform, "BgmMode_" + m, modeNames[m] + (active ? " ✓" : ""), 22,
+                cardPad + m * (modeBtnW + modeGap), 155f, modeBtnW, 50f, active ? Indigo : Paper2,
+                () => { SetBgmPlayMode(modeVal); OpenAudioSettings(); });
             TInk(mb, active ? Color.white : Ink);
         }
-        string modeDesc = bgmPlayMode == 1
-            ? "始终播放经典长曲《Between the Bow and Breath》"
-            : bgmPlayMode == 2
-                ? "始终随「汐港 / 镜屿 / 榕川」切换区域配乐"
-                : "地图播区域曲，进入内页自动淡入经典长曲（记忆进度）";
-        var modeHint = Txt(bgmCard.transform, modeDesc, 23, InkSoft, cardPad, 92f, cardInnerW, 38f, TextAnchor.MiddleLeft);
-        FitSingleLine(modeHint, 23);
+        var track = Btn(bgmCard.transform, "BgmTrackDropdown", CurrentBgmDropdownLabel() + " ▾", 21,
+            cardPad, 102f, cardInnerW, 48f, Paper2, OpenBgmTrackSelector);
+        TInk(track, Ink);
+        var lyric = Txt(bgmCard.transform, CurrentBgmChineseLyric(), 19, InkSoft, cardPad, 55f, cardInnerW, 43f, TextAnchor.MiddleLeft);
+        lyric.resizeTextForBestFit = true; lyric.resizeTextMinSize = 14; lyric.resizeTextMaxSize = 19;
         BuildVolumeSlider(bgmCard.transform, "BgmVolSlider", cardPad, 26f, cardInnerW, bgmVolume, Matcha, SetBgmVolume);
 
         var sfxCard = Rect("SfxCard", parent, pad, 330f, innerW, 256f);
@@ -246,6 +244,20 @@ public partial class DemoBootstrap
 
         var doneBtn = Btn(parent, "SettingsOk", "完成设置", 26, pad, 40f, innerW, 84f, Matcha, ClosePanel);
         TInk(doneBtn, Color.white);
+    }
+
+    void OpenBgmTrackSelector()
+    {
+        var p = OpenPopup("选择馆藏曲目", 1000f, 1100f, "bgm_tracks");
+        var content = FleetScroll(p.transform, 30f, 830f, BgmCatalog.Length * 62f + 20f, 0f, scrollKey: "settings:bgmtracks");
+        float h = content.sizeDelta.y, w = content.sizeDelta.x;
+        for (int i = 0; i < BgmCatalog.Length; i++)
+        {
+            int index = i;
+            var b = Btn(content, "Track" + i, BgmCatalog[i].cnTitle + (bgmPlayMode == 1 && i == selectedBgmTrackIndex ? " ✓" : ""), 22,
+                0, h - (i + 1) * 62f, w, 56f, Paper2, () => { SetBgmPlayMode(1, index); OpenAudioSettings(); });
+            TInk(b, Ink);
+        }
     }
 
     void BuildSettingsArchiveTab(Transform parent)
@@ -401,7 +413,7 @@ public partial class DemoBootstrap
                     {
                         double penalty = Math.Round(Math.Max(0d, coins) * 0.5d);
                         coins = Math.Max(0d, coins - penalty);
-                        Toast("资金不足无法缴付今日债券 ¥" + targetDue + "，已扣除 ¥" + FormatCoins(penalty) + " 滞纳延息（本期顺延，仍剩 " + bondDaysLeft + " 天）");
+                        NotifyOrOfferDiamondSupply("资金不足无法缴付今日债券 ¥" + targetDue + "，已扣除 ¥" + FormatCoins(penalty) + " 滞纳延息（本期顺延，仍剩 " + bondDaysLeft + " 天）", false, targetDue - coins);
                     }
                 }
                 if (companyPolicy == 3 && FoundCount() > 0)
@@ -530,7 +542,7 @@ public partial class DemoBootstrap
     {
         var station = stations[index];
         int cost = StationOpeningCost(index);
-        if (coins < cost) { Toast("金币不足：还差 ¥" + FormatShortfall(cost - coins)); return false; }
+        if (coins < cost) { NotifyOrOfferDiamondSupply("金币不足：还差 ¥" + FormatShortfall(cost - coins), false, cost - coins); return false; }
         if (station.built && !station.closed) return true;
         BeginUndo(station.built ? "重新开站" : "开站");
         coins -= cost; station.built = true; station.closed = false;
@@ -588,6 +600,7 @@ public partial class DemoBootstrap
     void ShowStationActions(int index)
     {
         if (index < 0 || index >= stations.Count || pageRoot || sceneryViewer) return;
+        if (IsInEventSandbox()) { OpenSandboxStationActions(index); return; }
         var station = stations[index];
         Vector3 world = mapRect.TransformPoint(Pos(index)); Vector2 anchor = root.InverseTransformPoint(world);
         string status = "预估客流 " + StationEstimatedDemand(index) + " 人/日";
@@ -790,7 +803,7 @@ public partial class DemoBootstrap
         var upgrade = Btn(p.transform, "UpgradeStation", station.level >= 10 ? "已满级" : "扩建升级  ¥" + cost, 27, 38, 275, 420, 92, Matcha, () => {
             if (!station.built) { Toast("请先开站"); return; }
             if (station.level >= 10) { Toast("车站已满级"); return; }
-            if (coins < cost) { Toast("金币不足"); return; }
+            if (coins < cost) { NotifyOrOfferDiamondSupply("金币不足", false, cost - coins); return; }
             BeginUndo("升级车站"); coins -= cost; station.level++; RecalcIncome(); EndUndo(); RefreshHUD(); OpenStationInfo(index); Toast("车站升级成功");
         }); TInk(upgrade, Color.white);
         bool needsOpening = !station.built || station.closed;
@@ -813,7 +826,7 @@ public partial class DemoBootstrap
             if (!IsFeatureUnlocked(GameFeature.SceneryAndCommercial)) { PlayErrorSfx(); Toast(FeatureLockHint(GameFeature.SceneryAndCommercial)); return; }
             if (!station.built) { Toast("请先开站"); return; }
             if (curFac >= 3) { Toast("站前商业已达最高等级"); return; }
-            if (coins < facCost) { PlayErrorSfx(); Toast("金币不足"); return; }
+            if (coins < facCost) { PlayErrorSfx(); NotifyOrOfferDiamondSupply("金币不足", false, facCost - coins); return; }
             BeginUndo("站前商业升级");
             coins -= facCost;
             station.facLevel = curFac + 1;

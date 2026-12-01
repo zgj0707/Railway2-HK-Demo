@@ -25,14 +25,16 @@ public partial class DemoBootstrap
         foreach (var line in lines)
         {
             if (line.st == null || line.st.Count < 2) continue;
-            for (int i = 0; i < line.st.Count - 1; i++)
+            if (!lineVisuals.TryGetValue(line.id, out var visual)) continue;
+            foreach (var seg in visual.segments)
             {
-                if (SegmentRegion(line.st[i], line.st[i+1]) != currentRegion) continue;
-                float d = DistToSeg(point, Pos(line.st[i]), Pos(line.st[i+1]));
-                if (d > tolerance) continue;
-                LineHit h;
-                if (!best.TryGetValue(line.id, out h) || d < h.dist)
-                    best[line.id] = new LineHit { line = line, seg = i, dist = d };
+                if (!seg.hit) continue;
+                Vector2 a = seg.basePos + seg.baseOffset * overlayZoom;
+                Vector2 b = seg.hitEnd + seg.hitEndOffset * overlayZoom;
+                float d = DistToSeg(point, a, b);
+                if (d > tolerance * overlayZoom) continue;
+                if (!best.TryGetValue(line.id, out var h) || d < h.dist)
+                    best[line.id] = new LineHit { line = line, seg = seg.logicSegIndex, dist = d };
             }
         }
         var list = new List<LineHit>(best.Values);
@@ -256,6 +258,7 @@ public partial class DemoBootstrap
     void OpenLineInfo(Line line, int seg)
     {
         if (line == null || !lines.Contains(line)) return;
+        if (IsInEventSandbox()) { OpenSandboxLinesScreen(activeSandboxEventId); return; }
         CloseLineBubble();
         string pathText = "沿线 " + UniquePathText(line.st);
         float pathHeight = Mathf.Clamp(MeasureTextHeight(pathText, 19, 860) + 6, 48, 280);
@@ -385,7 +388,9 @@ public partial class DemoBootstrap
     bool lineInsertActive;
     Line insertingLine;
     int insertingSegment = -1, insertTarget = -1;
-    Image insertPreviewA, insertPreviewB;
+    LinePolylineGraphic insertPreviewPoly;
+    LinePolylineGraphic insertDimmedPoly;
+    float insertOriginalAlpha;
     GameObject insertBadge;
     Text insertBadgeText;
 
@@ -397,11 +402,15 @@ public partial class DemoBootstrap
             SegmentRegion(line.st[segment], line.st[segment + 1]) != currentRegion) return false;
         CloseLineBubble();
         insertingLine = line; insertingSegment = segment; insertTarget = -1; lineInsertActive = true;
-        insertPreviewA = Img(Rect("InsertPreviewA", previewLayer, 0, 0, 1, 10), line.color, spriteRound);
-        insertPreviewB = Img(Rect("InsertPreviewB", previewLayer, 0, 0, 1, 10), line.color, spriteRound);
-        foreach (var image in new[] { insertPreviewA, insertPreviewB }) {
-            image.raycastTarget = false; image.rectTransform.pivot = new Vector2(0, 0.5f);
-        }
+        insertDimmedPoly = null;
+        if (lineVisuals.TryGetValue(line.id, out var visual))
+            foreach (var seg in visual.segments)
+                if (seg.poly && seg.logicSegIndex == segment) {
+                    insertDimmedPoly = seg.poly; insertOriginalAlpha = seg.poly.bodyColor.a;
+                    seg.poly.bodyColor.a = 0.22f; seg.poly.SetVerticesDirty(); break;
+                }
+        var polyGo = Rect("InsertPreviewPoly", previewLayer, 0, 0, W, H);
+        insertPreviewPoly = polyGo.AddComponent<LinePolylineGraphic>(); insertPreviewPoly.raycastTarget = false;
         insertBadge = Rect("InsertCostBadge", root, 0, 0, 330, 62);
         Rounded(insertBadge, new Color(1f, 0.98f, 0.92f, 0.96f));
         insertBadge.GetComponent<Image>().raycastTarget = false;
@@ -427,13 +436,6 @@ public partial class DemoBootstrap
             + Mathf.RoundToInt((30f + Vector2.Distance(Pos(target), Pos(b)) * 0.75f) * f);
         return Mathf.Max(0, after - before) + StationOpeningCost(target);
     }
-    void SetInsertPreview(Image image, Vector2 a, Vector2 b)
-    {
-        if (!image) return;
-        Vector2 delta = b - a; var rt = image.rectTransform;
-        rt.anchoredPosition = a; rt.sizeDelta = new Vector2(Mathf.Max(1f, delta.magnitude), 10f * overlayZoom);
-        rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
-    }
     public void UpdateLineInsert(Vector2 screen)
     {
         if (!lineInsertActive || insertingLine == null || !lines.Contains(insertingLine) ||
@@ -443,8 +445,16 @@ public partial class DemoBootstrap
         int near = NearestStationAny(local, snap);
         insertTarget = CanInsertStation(insertingLine, insertingSegment, near) ? near : -1;
         Vector2 point = insertTarget >= 0 ? Pos(insertTarget) : local;
-        SetInsertPreview(insertPreviewA, Pos(insertingLine.st[insertingSegment]), point);
-        SetInsertPreview(insertPreviewB, point, Pos(insertingLine.st[insertingSegment + 1]));
+        var controls = new List<Vector2>();
+        if (insertingSegment > 0 && SegmentRegion(insertingLine.st[insertingSegment - 1], insertingLine.st[insertingSegment]) == currentRegion) controls.Add(Pos(insertingLine.st[insertingSegment - 1]));
+        controls.Add(Pos(insertingLine.st[insertingSegment])); controls.Add(point); controls.Add(Pos(insertingLine.st[insertingSegment + 1]));
+        if (insertingSegment + 2 < insertingLine.st.Count && SegmentRegion(insertingLine.st[insertingSegment + 1], insertingLine.st[insertingSegment + 2]) == currentRegion) controls.Add(Pos(insertingLine.st[insertingSegment + 2]));
+        var pts = new List<Vector2>(); var mapping = new List<int>();
+        TerrainField.SampleSafeCatmullRomPolyline(currentRegion, controls, false, pts, mapping);
+        int first = controls.Count > 3 && insertingSegment > 0 && SegmentRegion(insertingLine.st[insertingSegment - 1], insertingLine.st[insertingSegment]) == currentRegion ? 1 : 0;
+        var visible = new List<Vector2>();
+        for (int i = 0; i < mapping.Count; i++) if (mapping[i] == first || mapping[i] == first + 1) { if (visible.Count == 0) visible.Add(pts[i]); visible.Add(pts[i + 1]); }
+        if (insertPreviewPoly) insertPreviewPoly.SetPolyline(visible, Vector2.zero, insertingLine.color, new Color(1,1,1,0.55f), 10f * overlayZoom, 2.5f * overlayZoom);
         if (insertBadgeText) insertBadgeText.text = insertTarget >= 0
             ? "插入造价 ¥" + InsertStationCost(insertingLine, insertingSegment, insertTarget) : "拖至可插入的新站点";
         if (insertBadge && RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screen, null, out var badgePoint)) {
@@ -472,7 +482,7 @@ public partial class DemoBootstrap
     {
         if (!CanInsertStation(line, segment, target)) { ClosePanel(true); Toast("线路或站点已变化，请重新操作"); return; }
         int cost = InsertStationCost(line, segment, target);
-        if (coins < cost) { Toast("金币不足：还差 ¥" + FormatShortfall(cost - coins)); return; }
+        if (coins < cost) { NotifyOrOfferDiamondSupply("金币不足：还差 ¥" + FormatShortfall(cost - coins), false, cost - coins); return; }
         BeginUndo("插入途经站"); ClosePanel(true);
         coins -= cost; line.st.Insert(segment + 1, target); BuildStationsOnPath(new List<int> { target }); stations[target].closed = false;
         CreateLineVisuals(); RefreshStationDots(); RecalcIncome(); RefreshHUD(); CheckSceneryOnLine(new List<int> { target });
@@ -552,17 +562,19 @@ public partial class DemoBootstrap
             Toast("线路已发生变化，请重新操作"); return;
         }
         int cost = WaystationChangeCost(previous, station, next);
-        if (cost > coins) { Toast("金币不足：还差 ¥" + FormatShortfall(cost - coins)); return; }
+        if (cost > coins) { NotifyOrOfferDiamondSupply("金币不足：还差 ¥" + FormatShortfall(cost - coins), false, cost - coins); return; }
         BeginUndo("移除途经站"); coins -= cost; line.st = path;
         CreateLineVisuals(); RefreshStationDots(); RecalcIncome(); RefreshHUD(); EndUndo();
         Toast("已从 " + line.name + " 移除 " + StationDisplayName(station, currentRegion));
     }
     void CancelLineInsert()
     {
+        if (insertDimmedPoly) { insertDimmedPoly.bodyColor.a = insertOriginalAlpha; insertDimmedPoly.SetVerticesDirty(); }
+        insertDimmedPoly = null;
         lineInsertActive = false; insertingLine = null; insertingSegment = insertTarget = -1;
-        if (insertPreviewA) Destroy(insertPreviewA.gameObject); if (insertPreviewB) Destroy(insertPreviewB.gameObject);
+        if (insertPreviewPoly) Destroy(insertPreviewPoly.gameObject);
         if (insertBadge) Destroy(insertBadge);
-        insertPreviewA = insertPreviewB = null; insertBadge = null; insertBadgeText = null;
+        insertPreviewPoly = null; insertBadge = null; insertBadgeText = null;
     }
     public void ForwardLinePanStart(PointerEventData e) { if (mapWheelZoom) mapWheelZoom.OnBeginDrag(e); }
     public void ForwardLinePan(PointerEventData e) { if (mapWheelZoom) mapWheelZoom.OnDrag(e); }

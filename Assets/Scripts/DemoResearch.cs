@@ -6,7 +6,7 @@ using UnityEngine.EventSystems;
 
 public partial class DemoBootstrap
 {
-    class ResearchVehicle { public int node; public int lineId; }
+    class ResearchVehicle { public int node; public int lineId; public int skinId; }
     class HistoryNode
     {
         public string key, name, description; public int column, depth, incomePercent, loco = -1;
@@ -645,12 +645,12 @@ public partial class DemoBootstrap
         int cost = HistoryCost(node);
         int rpCost = HistoryRpCost(node);
         if (coins < cost) {
-            Toast("研发经费不足：还差 ¥" + FormatShortfall(cost - coins));
+            NotifyOrOfferDiamondSupply("研发经费不足：还差 ¥" + FormatShortfall(cost - coins), false, cost - coins);
             if (historyCoinWidget) historyCoinWidget.Shake();
             return;
         }
         if (rp < rpCost) {
-            Toast("科研点不足：需要 " + rpCost + " RP（还差 " + Mathf.CeilToInt(rpCost - rp) + "，推进运营或接公司标书可获 RP）");
+            NotifyOrOfferDiamondSupply("科研点不足：需要 " + rpCost + " RP（还差 " + Mathf.CeilToInt(rpCost - rp) + " RP）", true, rpCost - rp);
             return;
         }
         historyAnimated.Clear();
@@ -658,7 +658,7 @@ public partial class DemoBootstrap
         BeginUndo("解锁科技");
         coins -= cost; rp -= rpCost; techDone.Add(key); techSessionUnlocked.Add(key);
         if (node.loco >= 0) {
-            researchVehicles.Add(new ResearchVehicle { node = node.loco });
+            researchVehicles.Add(new ResearchVehicle { node = node.loco, skinId = GetDefaultTrainSkinForModel(node.loco) });
             if (node.loco == 0 || node.loco == 4 || node.loco == 8) { diamonds += 50; Toast("机车里程碑：钻石 +50"); }
             else if (node.loco == 10 || node.loco == 13 || node.loco == 15) { diamonds += 60; Toast("跨时代旗舰机车：钻石 +60"); }
         }
@@ -1478,15 +1478,16 @@ public partial class DemoBootstrap
         }
         int unitPrice = LocoPrice(index);
         long totalLong = (long)unitPrice * count;
-        if (totalLong > int.MaxValue || coins < totalLong)
+        if (totalLong > int.MaxValue) { Toast("单次购买金额过大，请减少购买数量"); return; }
+        if (coins < totalLong)
         {
-            Toast("金币不足，购买 ×" + count + " 还差 ¥" + FormatShortfall((float)Math.Max(1.0, totalLong - coins)));
+            NotifyOrOfferDiamondSupply("金币不足，购买 ×" + count + " 还差 ¥" + FormatShortfall((float)Math.Max(1.0, totalLong - coins)), false, Math.Max(1.0, totalLong - coins));
             return;
         }
         int price = (int)totalLong;
         BeginUndo(count > 1 ? ("批量购买机车 ×" + count) : "购买机车");
         coins -= price;
-        for (int i = 0; i < count; i++) researchVehicles.Add(new ResearchVehicle { node = index });
+        for (int i = 0; i < count; i++) researchVehicles.Add(new ResearchVehicle { node = index, skinId = GetDefaultTrainSkinForModel(index) });
         SyncCulturalCollection(true); EndUndo(); RefreshHUD(); OpenLocoShop();
         Toast("已购买 " + LocoNames[index] + " ×" + count);
     }

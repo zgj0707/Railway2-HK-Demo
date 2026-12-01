@@ -3,11 +3,11 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 Set-Location -LiteralPath $projectRoot
 $runtimePath = (Resolve-Path -LiteralPath $RuntimeAssembly).Path
-$auditDirectory = Join-Path $projectRoot 'Temp/spec-save-20261117'
+$auditDirectory = Join-Path $projectRoot 'Build/SaveAudit'
 $managedDirectory = Join-Path $auditDirectory 'StandaloneManaged'
 New-Item -ItemType Directory -Force $managedDirectory | Out-Null
 $backupPath = Join-Path $auditDirectory 'railway2_local_v1.before.json'
-if (!(Test-Path -LiteralPath $backupPath)) { Copy-Item -LiteralPath 'Assets/Resources/TestSaves/railway2_local_v1.json' -Destination $backupPath }
+Copy-Item -LiteralPath 'Assets/Resources/TestSaves/railway2_local_v1.json' -Destination $backupPath -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'managed/SaveRoundTripAudit.cs') -Destination $managedDirectory -Force
 $escapedAssembly = [System.Security.SecurityElement]::Escape($runtimePath)
 @"

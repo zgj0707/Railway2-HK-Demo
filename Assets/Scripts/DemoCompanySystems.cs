@@ -803,14 +803,14 @@ public partial class DemoBootstrap
         if (coins < CoTechCoinCost(node))
         {
             PlayErrorSfx();
-            Toast("研发经费不足：还差 ¥" + FormatShortfall(CoTechCoinCost(node) - coins));
+            NotifyOrOfferDiamondSupply("研发经费不足：还差 ¥" + FormatShortfall(CoTechCoinCost(node) - coins), false, CoTechCoinCost(node) - coins);
             if (historyCoinWidget) historyCoinWidget.Shake();
             return;
         }
         if (rp < CoTechRpCost(node))
         {
             PlayErrorSfx();
-            Toast("科研点不足：需要 " + CoTechRpCost(node) + " RP（还差 " + Mathf.CeilToInt(CoTechRpCost(node) - rp) + " RP）");
+            NotifyOrOfferDiamondSupply("科研点不足：需要 " + CoTechRpCost(node) + " RP（还差 " + Mathf.CeilToInt(CoTechRpCost(node) - rp) + " RP）", true, CoTechRpCost(node) - rp);
             return;
         }
 
@@ -856,7 +856,7 @@ public partial class DemoBootstrap
         Rounded(poolCard, CardBg); SoftShadow(poolCard); JournalTape(poolCard.transform, innerW * 0.5f - 72f, poolH - 17f, 144f);
         Txt(poolCard.transform, "山海猎聘阁 · 今日待聘名才", 29, Ink, 32f, poolH - 64f, 560f, 44f, TextAnchor.MiddleLeft);
         var refreshBtn = Btn(poolCard.transform, "RefreshMarket", "刷新名录 ¥150", 23, innerW - 276f, poolH - 72f, 244f, 58f, Paper2, () => {
-            if (coins < 150) { PlayErrorSfx(); Toast("刷新猎聘名录需 ¥150"); return; }
+            if (coins < 150) { PlayErrorSfx(); NotifyOrOfferDiamondSupply("刷新猎聘名录需 ¥150", false, 150 - coins); return; }
             coins -= 150;
             RefreshTalentMarket();
             SaveGame(); RefreshHUD(); OpenCompanyScreen();
@@ -886,7 +886,7 @@ public partial class DemoBootstrap
             var hBtn = Btn(row.transform, "HireTalent_" + i, full ? "编制已满" : ("签约 ¥" + hireCost), 24, cW - 230f, 44f, 212f, 82f,
                 full ? new Color(0.82f, 0.80f, 0.75f) : Matcha, () => {
                     if (talents.Count >= TalentRosterCapacity()) { PlayErrorSfx(); Toast("在籍人才已满上限（" + TalentRosterCapacity() + "），可在「企业治理树」扩充编制"); return; }
-                    if (coins < hireCost) { PlayErrorSfx(); Toast("签约金币不足，还差 ¥" + FormatShortfall(hireCost - coins)); return; }
+                    if (coins < hireCost) { PlayErrorSfx(); NotifyOrOfferDiamondSupply("签约金币不足，还差 ¥" + FormatShortfall(hireCost - coins), false, hireCost - coins); return; }
                     coins -= hireCost;
                     cand.id = nextTalentId++;
                     talents.Add(cand);
@@ -938,8 +938,8 @@ public partial class DemoBootstrap
             var trainBtn = Btn(card.transform, "Train_" + t.id, maxLv ? "Lv.5 圆满" : $"进修 ¥{trC}/{trRp}RP", 22, 20f + bw + 12f, 14f, bw, 66f,
                 maxLv ? Paper2 : Matcha, () => {
                     if (t.level >= 5) { Toast("该人才已修业至最高 Lv.5"); return; }
-                    if (coins < trC) { PlayErrorSfx(); Toast("进修经费不足：需 ¥" + trC); return; }
-                    if (rp < trRp) { PlayErrorSfx(); Toast("科研点不足：需 " + trRp + " RP"); return; }
+                    if (coins < trC) { PlayErrorSfx(); NotifyOrOfferDiamondSupply("进修经费不足：需 ¥" + trC, false, trC - coins); return; }
+                    if (rp < trRp) { PlayErrorSfx(); NotifyOrOfferDiamondSupply("科研点不足：需 " + trRp + " RP", true, trRp - rp); return; }
                     coins -= trC; rp -= trRp;
                     GrantTalentXp(t, TalentNextLevelXp(t.level), false);
                     hasForecastSignature = false; operatingRates.Clear(); RecalcIncome();
@@ -954,7 +954,7 @@ public partial class DemoBootstrap
                 cleanable ? Gold : Paper2, () => {
                     if (cleanable)
                     {
-                        if (rp < 5f) { PlayErrorSfx(); Toast("淬炼需 5 RP 科研指导点数"); return; }
+                        if (rp < 5f) { PlayErrorSfx(); NotifyOrOfferDiamondSupply("淬炼需 5 RP 科研指导点数", true, 5f - rp); return; }
                         rp -= 5f; t.flawCleansed = true;
                         hasForecastSignature = false; operatingRates.Clear(); RecalcIncome();
                         PlayTechSfx(); SaveGame(); RefreshHUD(); OpenCompanyScreen();

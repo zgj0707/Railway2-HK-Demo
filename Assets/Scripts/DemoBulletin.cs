@@ -16,6 +16,38 @@ public partial class DemoBootstrap
         public bool hasUnreadDot;
     }
 
+    sealed class NewspaperClippingSpec
+    {
+        public string headline, lead;
+        public NewspaperClippingSpec(string headline, string lead) { this.headline = headline; this.lead = lead; }
+    }
+    static readonly NewspaperClippingSpec[] NewspaperClippings = {
+        new NewspaperClippingSpec("首条铁道静候启程", "汐港站前的时刻牌已挂起，一段新的旅程即将开始。"),
+        new NewspaperClippingSpec("城市干线渐成网络", "沿线车站灯火相连，旅人的日常有了新的方向。"),
+        new NewspaperClippingSpec("跨海列车织起新路", "海湾两岸的站台迎来更多相聚与出发。"),
+        new NewspaperClippingSpec("山海铁路迈入新篇", "线路与风景一同铺展，车窗装下三域的故事。"),
+        new NewspaperClippingSpec("干线联营带旺沿途", "更密的班次让商铺与车站一同热闹起来。"),
+        new NewspaperClippingSpec("山海路网四通八达", "旅人沿着铁轨穿行，山海之间的距离近了。"),
+        new NewspaperClippingSpec("山海铁路续写新章", "繁忙的调度室里，一张张时刻表连接无数归途。"),
+        new NewspaperClippingSpec("长线列车穿山越海", "沿线站台接续亮灯，远行也成为平常事。"),
+        new NewspaperClippingSpec("铁道网络日益繁盛", "从海湾到群山，列车带来连绵不断的往来。"),
+        new NewspaperClippingSpec("山海铁道共绘新图", "一代代铁路人的努力，汇成山海间的通途。")
+    };
+    NewspaperClippingSpec CurrentNewspaperClipping()
+    {
+        int connected = DailyConnectedCount(), found = FoundCount(), rank = 0;
+        if (connected >= 128 && found >= 12 && income >= 200000f) rank = 9;
+        else if (connected >= 114 && income >= 100000f) rank = 8;
+        else if (connected >= 98 && income >= 50000f) rank = 7;
+        else if (connected >= 80 && income >= 25000f) rank = 6;
+        else if (connected >= 62 && found >= 8 && income >= 12000f) rank = 5;
+        else if (connected >= 44 && found >= 6 && income >= 5000f) rank = 4;
+        else if (connected >= 28 && found >= 4 && income >= 2000f) rank = 3;
+        else if (connected >= 16 && income >= 600f) rank = 2;
+        else if (connected >= 8 || lines.Count >= 3) rank = 1;
+        return NewspaperClippings[rank];
+    }
+
     bool IsPatchNoteRead() => string.Equals(readPatchNoteVersion, CurrentPatchNoteVersion, StringComparison.Ordinal);
 
     bool HasUnreadBulletins()
@@ -190,6 +222,12 @@ public partial class DemoBootstrap
             accentColor = InkSoft,
             body = "· 长按地图任意站点拖拽可实时预览走廊客需（翠绿→琥珀→赤红）与预计新增日客流。\n"
                  + "· 越堵的线路色相越偏红，点选繁忙路段即可快捷调班或加车。"
+        });
+
+        var clipping = CurrentNewspaperClipping();
+        list.Add(new BulletinEntry {
+            tag = "剪报", title = clipping.headline, date = "山海铁道日报", accentColor = Gold,
+            body = "山海铁道日报 · 头版剪报\n" + CompanyTitle() + "\n\n" + clipping.lead
         });
 
         // 6. 近期版本更新汇总（未点读前带红点置顶，点完取消红点并置底）

@@ -9,7 +9,7 @@ using UnityEngine;
 // Isolated audit: no scene objects, live PlayerPrefs, or real test-save writes.
 public static class RailwaySaveRoundTripAudit
 {
-    const string Report = "Temp/spec-save-20261117/native-result.txt";
+    const string Report = "Build/SaveAudit/native-result.txt";
     const BindingFlags Flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
     static readonly Type Boot = typeof(DemoBootstrap);
     static object Get(object o, string n) => o.GetType().GetField(n, Flags).GetValue(o);
@@ -40,12 +40,12 @@ public static class RailwaySaveRoundTripAudit
         try
         {
             Type dataType = Boot.GetNestedType("SaveData", Flags);
-            string fixture = "Temp/spec-save-20261117/sandbox/Assets/Resources/TestSaves/railway2_local_v1.json";
+            string fixture = "Build/SaveAudit/sandbox/Assets/Resources/TestSaves/railway2_local_v1.json";
             if (!File.Exists(fixture)) throw new Exception("Run the managed audit first to generate the rich fixture.");
             object data = JsonUtility.FromJson(File.ReadAllText(fixture), dataType);
             object first = Empty(data); Call(first, "ApplySaveData", data);
             object expected = Call(first, "CaptureSaveData");
-            string path = "Temp/spec-save-20261117/native-sandbox/Assets/Resources/TestSaves/railway2_local_v1.json";
+            string path = "Build/SaveAudit/native-sandbox/Assets/Resources/TestSaves/railway2_local_v1.json";
             string json = JsonUtility.ToJson(expected, true);
             Call(null, "WriteSaveJsonAtomically", path, json);
             Call(null, "WriteSaveJsonAtomically", path, json);
@@ -62,7 +62,19 @@ public static class RailwaySaveRoundTripAudit
             string signature = (string)Call(first, "UndoExternalProgressSignature");
             Set(first, "retiredVehiclesCount", (int)Get(first, "retiredVehiclesCount") + 1);
             if (signature == (string)Call(first, "UndoExternalProgressSignature")) throw new Exception("External progress guard missed retirement");
-            string result = "NATIVE_SAVE_ROUND_TRIP_PASS fields=" + dataType.GetFields().Length + " JsonUtility=EXACT fresh_instance=PASS atomic_disk=PASS live_save_untouched=PASS undo_snapshots_and_guard=PASS";
+            // Sandbox uses separate storage; verify its real loader and JSON round-trip without touching PlayerPrefs.
+            object sandbox = Empty(data);
+            string sandboxJson = "{\"version\":1,\"entries\":[{\"id\":\"audit\",\"eventDay\":3,\"tokens\":17,\"totalDelivered\":1234,\"ownedSkins\":[2],\"stationPop\":[10,20],\"achievements\":[\"audit_achievement\"]}]}";
+            Call(sandbox, "LoadSandboxEntries", sandboxJson);
+            var entries = (IList)Get(sandbox, "eventSandboxes");
+            if (entries.Count != 1 || (int)Get(entries[0], "tokens") != 17 || (long)Get(entries[0], "totalDelivered") != 1234 || ((IList)Get(entries[0], "ownedSkins")).Count != 1) throw new Exception("Sandbox load lost fields");
+            Type storageType = Boot.GetNestedType("SavedEventSandboxStorage", Flags);
+            object storage = Activator.CreateInstance(storageType, true); Set(storage, "entries", entries);
+            string sandboxSaved = JsonUtility.ToJson(storage);
+            object sandboxAgain = Empty(data); Call(sandboxAgain, "LoadSandboxEntries", sandboxSaved);
+            object storageAgain = Activator.CreateInstance(storageType, true); Set(storageAgain, "entries", Get(sandboxAgain, "eventSandboxes"));
+            if (sandboxSaved != JsonUtility.ToJson(storageAgain)) throw new Exception("Sandbox JSON round-trip differs");
+            string result = "NATIVE_SAVE_ROUND_TRIP_PASS fields=" + dataType.GetFields().Length + " JsonUtility=EXACT fresh_instance=PASS atomic_disk=PASS live_save_untouched=PASS undo_snapshots_and_guard=PASS sandbox_loader_round_trip=PASS";
             File.WriteAllText(Report, result); Debug.Log(result);
         }
         catch (Exception error) { Directory.CreateDirectory(Path.GetDirectoryName(Report)); File.WriteAllText(Report, "FAIL " + error); Debug.LogException(error); if (Application.isBatchMode) EditorApplication.Exit(1); }

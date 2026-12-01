@@ -31,7 +31,7 @@ public static class SaveRoundTripAudit
  {
   var resolver=new DefaultJsonTypeInfoResolver();resolver.Modifiers.Add(info=>{for(int i=info.Properties.Count-1;i>=0;i--)if(info.Properties[i].AttributeProvider is PropertyInfo)info.Properties.RemoveAt(i);});
   O=new JsonSerializerOptions{IncludeFields=true,TypeInfoResolver=resolver};
-  var fixture=JsonNode.Parse(File.ReadAllText("Temp/spec-save-20261117/railway2_local_v1.before.json")).AsObject();
+  var fixture=JsonNode.Parse(File.ReadAllText("Build/SaveAudit/railway2_local_v1.before.json")).AsObject();
   fixture["lastDisplayedSolarTerm"]=17;fixture["nextContractId"]=987;
   var d=NewDemo(fixture);Call(d,"ApplySaveData",JsonSerializer.Deserialize(fixture.ToJsonString(),D,O));
   // Populate every system, independently of the user's current progress.
@@ -43,8 +43,14 @@ public static class SaveRoundTripAudit
   ((IDictionary)Get(d,"adWatchCounts"))["audit_ad"]=7;((IDictionary)Get(d,"themeTrialUntil"))[1]=DateTimeOffset.UtcNow.AddDays(30).ToUnixTimeSeconds();
   Set(d,"retiredVehiclesCount",19);Set(d,"nextTalentId",200);Set(d,"lastTalentRefreshDay",(int)Get(d,"day"));
   Set(d,"companyName","存档往返社");Set(d,"lastReadNoticeDay",23);Set(d,"lastPolicyDay",24);Set(d,"lastAdSubsidyDay",25);Set(d,"dailyTaskClaimedDay",26);
+  // Exercise the new skin and narrative data, not just their empty defaults.
+  ((IList)Get(d,"researchVehicles")).Clear();
+  var vehicle=Activator.CreateInstance(T.GetNestedType("ResearchVehicle",F),true); Set(vehicle,"node",0); Set(vehicle,"lineId",0); Set(vehicle,"skinId",2); ((IList)Get(d,"researchVehicles")).Add(vehicle);
+  var owned=Get(d,"ownedTrainSkins"); owned.GetType().GetMethod("Add").Invoke(owned,new object[]{2});
+  ((IDictionary)Get(d,"equippedModelTrainSkins"))[0]=2;
+  var seen=Get(d,"storySeen"); seen.GetType().GetMethod("Add").Invoke(seen,new object[]{"nar_M-01"});
   object expected=Call(d,"CaptureSaveData");string json=JsonSerializer.Serialize(expected,D,O);
-  string path="Temp/spec-save-20261117/sandbox/Assets/Resources/TestSaves/railway2_local_v1.json";
+  string path="Build/SaveAudit/sandbox/Assets/Resources/TestSaves/railway2_local_v1.json";
   Call(null,"WriteSaveJsonAtomically",path,json);Call(null,"WriteSaveJsonAtomically",path,json);
   Check(!File.Exists(path+".tmp"),"atomic write temp leaked");
   var cleared=NewDemo(fixture);Call(cleared,"ResetLoadedSessionState");Call(cleared,"ApplySaveData",JsonSerializer.Deserialize(File.ReadAllText(path),D,O));

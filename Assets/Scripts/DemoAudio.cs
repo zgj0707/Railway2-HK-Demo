@@ -13,12 +13,51 @@ public partial class DemoBootstrap
     const string PrefHapticOn = "haptic_enabled";
     const string PrefBgmOn = "bgm_enabled";
     const string PrefBgmMode = "bgm_mode";
+    const string PrefBgmTrack = "bgm_track_index";
     const string ClassicBgmResource = "Audio/Between_the_Bow_and_Breath";
+
+    public readonly struct BgmTrackInfo
+    {
+        public readonly string resPath;
+        public readonly string clipName;
+        public readonly string cnTitle;
+        public readonly string cnLyric;
+
+        public BgmTrackInfo(string resPath, string clipName, string cnTitle, string cnLyric)
+        {
+            this.resPath = resPath;
+            this.clipName = clipName;
+            this.cnTitle = cnTitle;
+            this.cnLyric = cnLyric;
+        }
+    }
+
+    static readonly BgmTrackInfo[] BgmCatalog =
+    {
+        new BgmTrackInfo("Audio/bgm_hk", "bgm_hk", "《山海晨曦》", "晨光越过山岭，早班列车载着茶香驶向远方。"),
+        new BgmTrackInfo("Audio/bgm_macau", "bgm_macau", "《长风行歌》", "长风拂过原野，车轮轻叩悠长的归途。"),
+        new BgmTrackInfo("Audio/bgm_guangdong", "bgm_guangdong", "《春汀晓渡》", "春水映着站台，汽笛唤醒沿途新绿。"),
+        new BgmTrackInfo("Audio/Between_the_Bow_and_Breath", "Between_the_Bow_and_Breath", "《弦音入画》", "琴弓轻落，弦音伴随列车穿行山水之间。"),
+        new BgmTrackInfo("Audio/bgm_moon_near", "bgm_moon_near", "《茶烟微澜》", "茶烟轻绕窗前，旅人在晨光里翻开行囊。"),
+        new BgmTrackInfo("Audio/bgm_moon_far", "bgm_moon_far", "《松风古驿》", "松风穿过古驿，旧站台迎来新一天的旅人。"),
+        new BgmTrackInfo("Audio/bgm_mars", "bgm_mars", "《赤岭行歌》", "列车越过赤色山岭，携着期待一路向前。"),
+        new BgmTrackInfo("Audio/bgm_morning_light_moon", "bgm_morning_light_moon", "《晨雾初晴》", "薄雾渐散，柔和琴声唤醒清晨的站台。"),
+        new BgmTrackInfo("Audio/bgm_silver_courtyard", "bgm_silver_courtyard", "《银庭听雨》", "细雨轻敲庭院，静听远处列车缓缓驶过。"),
+        new BgmTrackInfo("Audio/bgm_martian_sunset", "bgm_martian_sunset", "《暮色铁道》", "暮色染暖山川，列车沿晚霞驶向下一站。"),
+        new BgmTrackInfo("Audio/bgm_celestial_voyage", "bgm_celestial_voyage", "《云岫远行》", "云岫连绵，山间的风为漫长旅途轻轻唱和。"),
+        new BgmTrackInfo("Audio/bgm_archive_memories", "bgm_archive_memories", "《旧笺留香》", "旧车票与手记珍藏着岁月和相遇的温度。"),
+        new BgmTrackInfo("Audio/bgm_felt_woodwinds", "bgm_felt_woodwinds", "《竹韵清和》", "清澈木管伴着琴声，如午后茶叙般宁静。"),
+        new BgmTrackInfo("Audio/bgm_midnight_orbital", "bgm_midnight_orbital", "《青湾夜雨》", "夜雨轻落青湾，窗边灯火陪伴归途。"),
+        new BgmTrackInfo("Audio/bgm_midnight_orbital_lofi", "bgm_midnight_orbital_lofi", "《灯影归途》", "灯影与柔和节拍相伴，列车从容穿过长夜。"),
+        new BgmTrackInfo("Audio/bgm_pipa_classical_cn", "bgm_pipa_classical_cn", "《清夜琵琶》", "琵琶清弹，山水余韵随夜风流淌。")
+    };
 
     AudioSource musicB;
     readonly Dictionary<string, AudioClip> regionalBgmCache = new Dictionary<string, AudioClip>();
     readonly Dictionary<string, float> bgmSavedPositions = new Dictionary<string, float>();
     string activeBgmTrackKey = "";
+    string currentRandomBgmRes = "";
+    bool bgmPausedByToggle;
     float bgmFadeProgress = 1f;
     float bgmCrossfadeDuration = 1.4f;
 
@@ -26,7 +65,8 @@ public partial class DemoBootstrap
     float sfxVolume = 0.72f;
     bool sfxEnabled = true;
     bool hapticEnabled = true;
-    int bgmPlayMode = 0; // 0: 地图区域曲 + 内页经典长曲, 1: 始终经典长曲, 2: 始终区域曲
+    int bgmPlayMode = 0; // 0: 随机播放, 1: 指定单曲循环, 2: 跟随区域切换
+    int selectedBgmTrackIndex = 0;
     int settingsTab = 0;
     bool suppressNextBtnClickSfx;
 
@@ -37,27 +77,72 @@ public partial class DemoBootstrap
 
     static string RegionBgmResource(string region)
     {
+        if (region == "汐港") return "Audio/bgm_hk";
         if (region == "镜屿") return "Audio/bgm_macau";
         if (region == "榕川") return "Audio/bgm_guangdong";
-        return "Audio/bgm_hk";
+        if (region == "月背") return "Audio/bgm_moon_far";
+        if ((region != null && region.StartsWith("火星"))) return "Audio/bgm_mars";
+        return "Audio/bgm_moon_near";
+    }
+
+    static int FindBgmCatalogIndexByClipName(string clipName)
+    {
+        for (int i = 0; i < BgmCatalog.Length; i++)
+        {
+            if (BgmCatalog[i].clipName == clipName) return i;
+        }
+        return 0;
     }
 
     static string RegionShortBgmTitle(string region)
     {
-        if (region == "镜屿") return HasCustomBgm("镜屿") ? "《镜屿石板微风》" : "《Between the Bow and Breath》";
-        if (region == "榕川") return HasCustomBgm("榕川") ? "《榕川江潮汽笛》" : "《Between the Bow and Breath》";
-        return HasCustomBgm("汐港") ? "《汐港茶室晨曦》" : "《Between the Bow and Breath》";
+        string resource = RegionBgmResource(region);
+        foreach (var track in BgmCatalog)
+            if (track.resPath == resource) return track.cnTitle;
+        return BgmCatalog[0].cnTitle;
     }
 
-    bool IsInnerMusicActive() => pageRoot != null || sceneryViewer != null;
+    static string BgmTitleByResourceName(string clipName)
+        => BgmCatalog[FindBgmCatalogIndexByClipName(clipName)].cnTitle;
 
-    bool ShouldPlayClassicBgm()
-        => bgmPlayMode == 1 || (bgmPlayMode == 0 && IsInnerMusicActive());
+    static string BgmLyricByResourceName(string clipName)
+        => BgmCatalog[FindBgmCatalogIndexByClipName(clipName)].cnLyric;
+
+    string CurrentBgmClipName()
+    {
+        if (music && music.clip) return music.clip.name;
+        if (bgmPlayMode == 1)
+            return BgmCatalog[Mathf.Clamp(selectedBgmTrackIndex, 0, BgmCatalog.Length - 1)].clipName;
+        if (bgmPlayMode == 0 && !string.IsNullOrEmpty(currentRandomBgmRes))
+        {
+            for (int i = 0; i < BgmCatalog.Length; i++)
+                if (BgmCatalog[i].resPath == currentRandomBgmRes) return BgmCatalog[i].clipName;
+        }
+        if (bgmPlayMode == 2)
+        {
+            if (currentRegion == "月背") return "bgm_moon_far";
+            if ((currentRegion != null && currentRegion.StartsWith("火星"))) return "bgm_mars";
+            return "bgm_moon_near";
+        }
+        return BgmCatalog[0].clipName;
+    }
 
     string CurrentBgmDisplayTitle()
     {
-        if (ShouldPlayClassicBgm()) return "《Between the Bow and Breath》（经典长曲）";
+        if (bgmPlayMode == 1)
+            return BgmCatalog[Mathf.Clamp(selectedBgmTrackIndex, 0, BgmCatalog.Length - 1)].cnTitle;
+        if (bgmPlayMode == 0)
+            return BgmTitleByResourceName(CurrentBgmClipName());
         return RegionShortBgmTitle(currentRegion);
+    }
+
+    string CurrentBgmChineseLyric() => BgmLyricByResourceName(CurrentBgmClipName());
+
+    string CurrentBgmDropdownLabel()
+    {
+        if (bgmPlayMode == 0) return "随机播放 · 全馆藏轮播";
+        if (bgmPlayMode == 2) return "跟随区域 · 随山海与星域切换";
+        return "单曲循环 · " + BgmCatalog[Mathf.Clamp(selectedBgmTrackIndex, 0, BgmCatalog.Length - 1)].cnTitle;
     }
 
     static bool HasCustomBgm(string region)
@@ -76,6 +161,7 @@ public partial class DemoBootstrap
         sfxEnabled = PlayerPrefs.GetInt(PrefSfxOn, 1) != 0;
         hapticEnabled = PlayerPrefs.GetInt(PrefHapticOn, 1) != 0;
         bgmPlayMode = Mathf.Clamp(PlayerPrefs.GetInt(PrefBgmMode, 0), 0, 2);
+        selectedBgmTrackIndex = Mathf.Clamp(PlayerPrefs.GetInt(PrefBgmTrack, 0), 0, BgmCatalog.Length - 1);
         if (PlayerPrefs.HasKey(PrefBgmOn))
             musicEnabled = PlayerPrefs.GetInt(PrefBgmOn, 1) != 0;
     }
@@ -87,6 +173,7 @@ public partial class DemoBootstrap
         PlayerPrefs.SetInt(PrefSfxOn, sfxEnabled ? 1 : 0);
         PlayerPrefs.SetInt(PrefHapticOn, hapticEnabled ? 1 : 0);
         PlayerPrefs.SetInt(PrefBgmMode, bgmPlayMode);
+        PlayerPrefs.SetInt(PrefBgmTrack, selectedBgmTrackIndex);
         PlayerPrefs.SetInt(PrefBgmOn, musicEnabled ? 1 : 0);
         PlayerPrefs.Save();
     }
@@ -102,14 +189,52 @@ public partial class DemoBootstrap
         return clip;
     }
 
+    string PickNextRandomBgmResource(string excludeRes)
+    {
+        var candidates = new List<string>(BgmCatalog.Length);
+        var loadedClips = new HashSet<AudioClip>();
+        for (int i = 0; i < BgmCatalog.Length; i++)
+        {
+            string res = BgmCatalog[i].resPath;
+            var clip = Resources.Load<AudioClip>(res);
+            if (!clip || loadedClips.Contains(clip)) continue;
+            loadedClips.Add(clip);
+            regionalBgmCache[res] = clip;
+            if (res != excludeRes) candidates.Add(res);
+        }
+        if (candidates.Count > 0)
+            return candidates[UnityEngine.Random.Range(0, candidates.Count)];
+        return !string.IsNullOrEmpty(excludeRes) && regionalBgmCache.ContainsKey(excludeRes)
+            ? excludeRes
+            : ClassicBgmResource;
+    }
+
     AudioClip ResolveTargetBgm(out string targetKey)
     {
-        bool useClassic = ShouldPlayClassicBgm();
-        string resPath = useClassic ? ClassicBgmResource : RegionBgmResource(currentRegion);
+        string resPath;
+        if (bgmPlayMode == 0)
+        {
+            if (string.IsNullOrEmpty(currentRandomBgmRes))
+                currentRandomBgmRes = PickNextRandomBgmResource("");
+            resPath = currentRandomBgmRes;
+        }
+        else if (bgmPlayMode == 1)
+        {
+            int idx = Mathf.Clamp(selectedBgmTrackIndex, 0, BgmCatalog.Length - 1);
+            resPath = BgmCatalog[idx].resPath;
+        }
+        else
+        {
+            resPath = RegionBgmResource(currentRegion);
+        }
         AudioClip clip = LoadBgmClip(resPath);
         if (!clip) { targetKey = ""; return null; }
-        bool isClassicClip = clip.name == "Between_the_Bow_and_Breath";
-        targetKey = isClassicClip ? "classic" : (clip.name + "_" + currentRegion);
+        if (bgmPlayMode == 0)
+        {
+            targetKey = "random_" + clip.name;
+            return clip;
+        }
+        targetKey = bgmPlayMode == 1 ? ("track_" + clip.name) : (clip.name + "_" + currentRegion);
         return clip;
     }
 
@@ -144,10 +269,16 @@ public partial class DemoBootstrap
         if (!music) return;
         if (!musicEnabled || bgmVolume <= 0.001f)
         {
+            bgmPausedByToggle = true;
             if (music.isPlaying) music.Pause();
             if (musicB && musicB.isPlaying) musicB.Pause();
             return;
         }
+
+        bgmPausedByToggle = false;
+        bool isRandomMode = bgmPlayMode == 0;
+        music.loop = !isRandomMode;
+        if (musicB) musicB.loop = !isRandomMode;
 
         AudioClip target = ResolveTargetBgm(out string targetKey);
         if (!target) return;
@@ -161,10 +292,10 @@ public partial class DemoBootstrap
             return;
         }
 
-        if (music.clip && !string.IsNullOrEmpty(activeBgmTrackKey))
+        if (music.clip && !string.IsNullOrEmpty(activeBgmTrackKey) && !activeBgmTrackKey.StartsWith("random_"))
             bgmSavedPositions[activeBgmTrackKey] = music.time;
 
-        float resumePos = bgmSavedPositions.TryGetValue(targetKey, out float savedTime) && savedTime < target.length - 0.5f
+        float resumePos = !isRandomMode && bgmSavedPositions.TryGetValue(targetKey, out float savedTime) && savedTime < target.length - 0.5f
             ? Mathf.Max(0f, savedTime)
             : 0f;
 
@@ -180,7 +311,7 @@ public partial class DemoBootstrap
             return;
         }
 
-        // 双音轨平滑交叉淡化（并延续旧曲目播放进度）
+        // 双音轨平滑交叉淡化（非随机模式延续曲目进度）
         musicB.clip = music.clip;
         musicB.time = music.time < (musicB.clip ? musicB.clip.length : 0f) ? music.time : 0f;
         musicB.volume = music.volume;
@@ -197,8 +328,9 @@ public partial class DemoBootstrap
     void TickAudioCrossfade(float dt)
     {
         if (!music) return;
-        if (!musicEnabled)
+        if (!musicEnabled || bgmVolume <= 0.001f)
         {
+            bgmPausedByToggle = true;
             if (music.isPlaying) music.Pause();
             if (musicB && musicB.isPlaying) musicB.Pause();
             return;
@@ -219,6 +351,22 @@ public partial class DemoBootstrap
         {
             music.volume = bgmVolume;
         }
+        else if (bgmPlayMode == 0 && !bgmPausedByToggle && music.clip != null && Application.isFocused)
+        {
+            // 随机播放模式下当前曲目播完，自动切到下一首不同曲目
+            string nextRes = PickNextRandomBgmResource(currentRandomBgmRes);
+            if (nextRes == currentRandomBgmRes)
+            {
+                music.time = 0f;
+                music.volume = bgmVolume;
+                music.Play();
+            }
+            else
+            {
+                currentRandomBgmRes = nextRes;
+                SyncRegionalMusic(false);
+            }
+        }
     }
 
     void SetBgmEnabled(bool enabled)
@@ -228,9 +376,14 @@ public partial class DemoBootstrap
         SyncRegionalMusic(true);
     }
 
-    void SetBgmPlayMode(int mode)
+    void SetBgmPlayMode(int mode, int trackIndex = -1)
     {
-        bgmPlayMode = Mathf.Clamp(mode, 0, 2);
+        int clamped = Mathf.Clamp(mode, 0, 2);
+        if (clamped == 0)
+            currentRandomBgmRes = PickNextRandomBgmResource(currentRandomBgmRes);
+        else if (clamped == 1 && trackIndex >= 0)
+            selectedBgmTrackIndex = Mathf.Clamp(trackIndex, 0, BgmCatalog.Length - 1);
+        bgmPlayMode = clamped;
         SaveAudioPreferences();
         SyncRegionalMusic(false);
     }
