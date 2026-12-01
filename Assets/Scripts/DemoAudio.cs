@@ -38,13 +38,8 @@ public partial class DemoBootstrap
         new BgmTrackInfo("Audio/bgm_macau", "bgm_macau", "《长风行歌》", "长风拂过原野，车轮轻叩悠长的归途。"),
         new BgmTrackInfo("Audio/bgm_guangdong", "bgm_guangdong", "《春汀晓渡》", "春水映着站台，汽笛唤醒沿途新绿。"),
         new BgmTrackInfo("Audio/Between_the_Bow_and_Breath", "Between_the_Bow_and_Breath", "《弦音入画》", "琴弓轻落，弦音伴随列车穿行山水之间。"),
-        new BgmTrackInfo("Audio/bgm_moon_near", "bgm_moon_near", "《茶烟微澜》", "茶烟轻绕窗前，旅人在晨光里翻开行囊。"),
-        new BgmTrackInfo("Audio/bgm_moon_far", "bgm_moon_far", "《松风古驿》", "松风穿过古驿，旧站台迎来新一天的旅人。"),
-        new BgmTrackInfo("Audio/bgm_mars", "bgm_mars", "《赤岭行歌》", "列车越过赤色山岭，携着期待一路向前。"),
-        new BgmTrackInfo("Audio/bgm_morning_light_moon", "bgm_morning_light_moon", "《晨雾初晴》", "薄雾渐散，柔和琴声唤醒清晨的站台。"),
         new BgmTrackInfo("Audio/bgm_silver_courtyard", "bgm_silver_courtyard", "《银庭听雨》", "细雨轻敲庭院，静听远处列车缓缓驶过。"),
         new BgmTrackInfo("Audio/bgm_martian_sunset", "bgm_martian_sunset", "《暮色铁道》", "暮色染暖山川，列车沿晚霞驶向下一站。"),
-        new BgmTrackInfo("Audio/bgm_celestial_voyage", "bgm_celestial_voyage", "《云岫远行》", "云岫连绵，山间的风为漫长旅途轻轻唱和。"),
         new BgmTrackInfo("Audio/bgm_archive_memories", "bgm_archive_memories", "《旧笺留香》", "旧车票与手记珍藏着岁月和相遇的温度。"),
         new BgmTrackInfo("Audio/bgm_felt_woodwinds", "bgm_felt_woodwinds", "《竹韵清和》", "清澈木管伴着琴声，如午后茶叙般宁静。"),
         new BgmTrackInfo("Audio/bgm_midnight_orbital", "bgm_midnight_orbital", "《青湾夜雨》", "夜雨轻落青湾，窗边灯火陪伴归途。"),
@@ -77,12 +72,9 @@ public partial class DemoBootstrap
 
     static string RegionBgmResource(string region)
     {
-        if (region == "汐港") return "Audio/bgm_hk";
         if (region == "镜屿") return "Audio/bgm_macau";
         if (region == "榕川") return "Audio/bgm_guangdong";
-        if (region == "月背") return "Audio/bgm_moon_far";
-        if ((region != null && region.StartsWith("火星"))) return "Audio/bgm_mars";
-        return "Audio/bgm_moon_near";
+        return "Audio/bgm_hk";
     }
 
     static int FindBgmCatalogIndexByClipName(string clipName)

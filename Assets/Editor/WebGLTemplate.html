@@ -1,45 +1,311 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>山海铁道志</title>
 <style>
-  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#F6EFE3;}
-  #unity-canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;background:#F6EFE3;outline:none;}
-  #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    background:#F6EFE3;color:#3A2E22;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;z-index:10;}
-  #loading h1{font-size:22px;font-weight:600;letter-spacing:2px;margin:0 0 18px;}
-  #bar{width:220px;height:8px;border-radius:4px;background:#EADFCB;overflow:hidden;}
-  #fill{width:0%;height:100%;background:#6FA05A;transition:width .2s;}
-  #tip{margin-top:14px;font-size:12px;color:#8A7A66;}
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #F4EDE0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  #unity-canvas {
+    position: fixed; left: 0; top: 0; width: 100vw; height: 100vh;
+    display: block; background: #F4EDE0; outline: none;
+  }
+  #loading {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    background: radial-gradient(circle at 50% 25%, #FAF5EC 0%, #EFE4D1 100%);
+    color: #3A2E22;
+    transition: opacity 0.35s ease;
+  }
+  .card {
+    width: 100%; max-width: 390px;
+    background: #FFFDF8;
+    border: 1.5px solid #DFD2BC;
+    border-radius: 18px;
+    padding: 26px 22px 22px;
+    box-shadow: 0 12px 32px rgba(68, 48, 28, 0.10);
+    text-align: center;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 999px;
+    background: #EFE7D6; color: #7C664C; font-size: 12px; font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .title {
+    font-size: 24px; font-weight: 700; letter-spacing: 3px; color: #2E2318;
+    margin: 0 0 6px;
+  }
+  .subtitle {
+    font-size: 12.5px; color: #8A7963; margin: 0 0 20px;
+  }
+  .progress-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 8px; font-size: 13px;
+  }
+  .pct {
+    font-size: 22px; font-weight: 700; color: #548342; font-variant-numeric: tabular-nums;
+  }
+  .net-stats {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: #6E5D49; font-variant-numeric: tabular-nums;
+  }
+  .speed-pill {
+    padding: 2px 8px; border-radius: 999px;
+    background: #E9F1E2; color: #447234; font-weight: 600;
+  }
+  .bar-wrap {
+    width: 100%; height: 11px; border-radius: 999px;
+    background: #E9DFCC; overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+  .bar-fill {
+    width: 0%; height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #6FA05A 0%, #528441 100%);
+    transition: width 0.18s ease-out;
+  }
+  .stage-text {
+    margin-top: 10px; font-size: 12.5px; color: #6E5D49; min-height: 18px;
+  }
+  .tip-box {
+    margin-top: 18px; padding: 12px 14px; border-radius: 12px;
+    background: #F7F1E5; border: 1px dashed #D8C9B0;
+    text-align: left; cursor: pointer; user-select: none;
+  }
+  .tip-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 700; color: #8A5A2B; margin-bottom: 5px;
+  }
+  .tip-next {
+    font-weight: 500; font-size: 11px; color: #9C8870;
+  }
+  .tip-body {
+    font-size: 12.5px; line-height: 1.55; color: #4A3B2C;
+    min-height: 38px; transition: opacity 0.2s ease;
+  }
+  .cache-note {
+    margin-top: 12px; font-size: 11px; color: #9E8E7A;
+  }
+  .err { color: #B63A2E; font-weight: 600; }
 </style>
 </head>
 <body>
 <canvas id="unity-canvas" tabindex="-1"></canvas>
-<div id="loading"><h1>山海铁道志</h1><div id="bar"><div id="fill"></div></div><div id="tip">正在铺设轨道…</div></div>
+<div id="loading">
+  <div class="card">
+    <div class="badge">🚂 蒸汽与山海的铁道画卷</div>
+    <h1 class="title">山海铁道志</h1>
+    <div class="subtitle">手绘模拟经营 · 汐港 · 镜屿 · 榕川</div>
+
+    <div class="progress-head">
+      <span class="pct" id="pct">0%</span>
+      <div class="net-stats">
+        <span id="bytes-text">准备下载资源…</span>
+        <span class="speed-pill" id="speed-text">-- KB/s</span>
+      </div>
+    </div>
+
+    <div class="bar-wrap"><div class="bar-fill" id="fill"></div></div>
+    <div class="stage-text" id="stage">正在连接车站调度中心…</div>
+
+    <div class="tip-box" id="tip-box" title="点击切换下一条攻略">
+      <div class="tip-head">
+        <span>📖 社长小攻略</span>
+        <span class="tip-next" id="tip-idx">点击换一条 ›</span>
+      </div>
+      <div class="tip-body" id="tip-body"></div>
+    </div>
+
+    <div class="cache-note">首次进入需加载完整资源，后续打开将自动使用本地缓存秒进</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var pctEl = document.getElementById("pct");
+  var fillEl = document.getElementById("fill");
+  var bytesEl = document.getElementById("bytes-text");
+  var speedEl = document.getElementById("speed-text");
+  var stageEl = document.getElementById("stage");
+  var tipBodyEl = document.getElementById("tip-body");
+  var tipIdxEl = document.getElementById("tip-idx");
+  var tipBoxEl = document.getElementById("tip-box");
+
+  var tips = [
+    "首次载入需下载完整资源包；加载完毕后浏览器会自动缓存，下次打开几乎秒进！",
+    "长按地图上任意车站并拖向相邻站点即可铺设铁轨，多站弯折会自动生成平滑曲线。",
+    "早晚高峰通勤客流会暴增！点开「调度」按早/中/晚/夜四时段分时配车，拒绝空跑。",
+    "线路越拥堵颜色越偏红，遇到红色高压线记得增配机车，或点击「一键增班」缓解。",
+    "想让车站日进斗金？升级站点吞吐量并建造「站前物业」，每天稳收丰厚商业租金！",
+    "科研点（RP）或金币紧缺时，点击提示或右上角钻石即可按需兑换，轻松跨过卡点。",
+    "逛逛商店第 4 栏「车皮」，纯外观涂装不改数值，随时为你的主力机车换上新装。",
+    "点开主页「线路图」可切换八方向极简拓扑视图，还支持清屏一键导出高清路网长图。",
+    "点击主页「限时活动」可挑战独立沙盒玩法，达成成就还能把钻石和限定车皮带回主线！",
+    "右上角「设置」内藏 11 首山海旅途配乐与文案，支持随机、单曲循环或随区域换曲。"
+  ];
+  var tipIdx = Math.floor(Math.random() * tips.length);
+  function showTip(next) {
+    if (next) tipIdx = (tipIdx + 1) % tips.length;
+    tipBodyEl.style.opacity = "0";
+    setTimeout(function () {
+      tipBodyEl.textContent = tips[tipIdx];
+      tipIdxEl.textContent = (tipIdx + 1) + " / " + tips.length + " · 点击换一条 ›";
+      tipBodyEl.style.opacity = "1";
+    }, 150);
+  }
+  showTip(false);
+  tipBoxEl.addEventListener("click", function () { showTip(true); });
+  var tipTimer = setInterval(function () { showTip(true); }, 4200);
+
+  function fmtMB(bytes) {
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
+  function fmtSpeed(bps) {
+    if (!isFinite(bps) || bps <= 0) return "-- KB/s";
+    if (bps >= 1024 * 1024) return (bps / (1024 * 1024)).toFixed(2) + " MB/s";
+    return Math.round(bps / 1024) + " KB/s";
+  }
+
+  var totalBytes = 0;
+  var loadedBytes = 0;
+  var smoothSpeed = 0;
+  var lastSampleTime = performance.now();
+  var lastSampleBytes = 0;
+  var unityProgress = 0;
+  var fetchActive = false;
+
+  function updateUI() {
+    var now = performance.now();
+    var dt = (now - lastSampleTime) / 1000;
+    if (dt >= 0.25) {
+      var instSpeed = (loadedBytes - lastSampleBytes) / dt;
+      smoothSpeed = smoothSpeed <= 0 ? instSpeed : (smoothSpeed * 0.65 + instSpeed * 0.35);
+      lastSampleTime = now;
+      lastSampleBytes = loadedBytes;
+    }
+
+    var pct = Math.round(unityProgress * 100);
+    if (totalBytes > 0 && loadedBytes > 0) {
+      var dlRatio = Math.min(1, loadedBytes / totalBytes);
+      // 下载占 90% 进度，最后 10% 给引擎编译与实例化
+      var combined = Math.max(unityProgress, dlRatio * 0.90);
+      if (unityProgress >= 0.9) combined = unityProgress;
+      pct = Math.min(100, Math.round(combined * 100));
+    }
+
+    pctEl.textContent = pct + "%";
+    fillEl.style.width = pct + "%";
+
+    if (totalBytes > 0) {
+      bytesEl.textContent = fmtMB(Math.min(loadedBytes, totalBytes)) + " / " + fmtMB(totalBytes);
+    } else if (loadedBytes > 0) {
+      bytesEl.textContent = "已下载 " + fmtMB(loadedBytes);
+    }
+
+    if (unityProgress >= 0.9) {
+      speedEl.textContent = "资源就绪";
+      stageEl.textContent = "正在编译并唤醒山海铁道引擎，请稍候…";
+    } else if (fetchActive) {
+      speedEl.textContent = fmtSpeed(smoothSpeed);
+      stageEl.textContent = "正在高速下载铁道资源包…";
+    }
+  }
+
+  // 拦截 fetch 流以统计 Build/ 下资源包的真实下载字节数与实时网速
+  var rawFetch = window.fetch;
+  if (typeof rawFetch === "function" && typeof ReadableStream !== "undefined") {
+    window.fetch = function (input, init) {
+      var url = typeof input === "string" ? input : (input && input.url ? input.url : "");
+      var isBuildAsset = url.indexOf("Build/") !== -1 && (url.indexOf(".data") !== -1 || url.indexOf(".wasm") !== -1 || url.indexOf(".framework") !== -1);
+      if (!isBuildAsset) return rawFetch.apply(this, arguments);
+
+      fetchActive = true;
+      return rawFetch.apply(this, arguments).then(function (resp) {
+        if (!resp || !resp.body || !resp.ok) return resp;
+        var len = parseInt(resp.headers.get("Content-Length") || "0", 10);
+        if (len > 0) totalBytes += len;
+
+        var reader = resp.body.getReader();
+        var stream = new ReadableStream({
+          start: function (controller) {
+            function pump() {
+              reader.read().then(function (res) {
+                if (res.done) {
+                  updateUI();
+                  controller.close();
+                  return;
+                }
+                if (res.value) {
+                  loadedBytes += res.value.byteLength;
+                  updateUI();
+                  controller.enqueue(res.value);
+                }
+                pump();
+              }).catch(function (err) {
+                controller.error(err);
+              });
+            }
+            pump();
+          }
+        });
+        return new Response(stream, {
+          status: resp.status,
+          statusText: resp.statusText,
+          headers: resp.headers
+        });
+      });
+    };
+  }
+
+  var uiTick = setInterval(updateUI, 250);
+  window.__finishLoadingUI = function () {
+    clearInterval(uiTick);
+    clearInterval(tipTimer);
+  };
+  window.__setUnityProgress = function (p) {
+    unityProgress = p;
+    updateUI();
+  };
+})();
+</script>
+
 <script src="Build/WebGL.loader.js"></script>
 <script>
   var canvas = document.querySelector("#unity-canvas");
-  // 与竖屏设计分辨率相近的像素预算，避免高 DPI 手机以数倍像素绘制整屏。
   var pixelBudget = 1080 * 1920;
   var viewportPixels = Math.max(1, window.innerWidth * window.innerHeight);
   var renderDpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(pixelBudget / viewportPixels));
+
   createUnityInstance(canvas, {
     dataUrl: "Build/WebGL.data.unityweb",
     frameworkUrl: "Build/WebGL.framework.js.unityweb",
     codeUrl: "Build/WebGL.wasm.unityweb",
     companyName: "山海铁道社",
     productName: "山海铁道志",
-    productVersion: "0.1",
+    productVersion: "1.2.5",
     devicePixelRatio: renderDpr
   }, function (progress) {
-    document.querySelector("#fill").style.width = Math.round(progress * 100) + "%";
+    if (window.__setUnityProgress) window.__setUnityProgress(progress);
   }).then(function (instance) {
     window.unityInstance = instance;
-    var l = document.querySelector("#loading"); if (l) l.style.display = "none";
+    if (window.__finishLoadingUI) window.__finishLoadingUI();
+    var l = document.getElementById("loading");
+    if (l) {
+      l.style.opacity = "0";
+      setTimeout(function () { l.style.display = "none"; }, 350);
+    }
   }).catch(function (err) {
-    document.querySelector("#tip").textContent = "加载失败：" + err;
+    if (window.__finishLoadingUI) window.__finishLoadingUI();
+    var stage = document.getElementById("stage");
+    if (stage) {
+      stage.className = "stage-text err";
+      stage.textContent = "加载失败：" + err;
+    }
     console.error(err);
   });
 </script>

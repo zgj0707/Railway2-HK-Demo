@@ -62,6 +62,11 @@ public static class WebGLBuilder
             {
                 throw new Exception("WebGL build failed: " + report.summary.result + " errors=" + report.summary.totalErrors);
             }
+            string tpl = Path.GetFullPath("Assets/Editor/WebGLTemplate.html");
+            if (File.Exists(tpl))
+            {
+                File.Copy(tpl, Path.Combine(outDir, "index.html"), true);
+            }
         });
     }
 
