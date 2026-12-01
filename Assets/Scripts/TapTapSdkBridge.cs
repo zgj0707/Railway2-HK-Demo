@@ -26,10 +26,11 @@ public sealed class TapTapSdkBridgeHost : MonoBehaviour
 
 public partial class DemoBootstrap
 {
-    const float AdWatchdogTimeoutSeconds = 18f;
+    const float AdWatchdogTimeoutSeconds = 90f;
 
 #if UNITY_WEBGL && !UNITY_EDITOR
     [DllImport("__Internal")] static extern int TapTapJS_IsAvailable();
+    [DllImport("__Internal")] static extern void TapTapJS_PreloadRewardVideoAd();
     [DllImport("__Internal")] static extern void TapTapJS_ShowRewardVideoAd(string requestId, string adKey, string itemName);
 #endif
 
@@ -62,6 +63,9 @@ public partial class DemoBootstrap
             }
         }
         sdkHost.Owner = this;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        try { TapTapJS_PreloadRewardVideoAd(); } catch {}
+#endif
     }
 
     string NextSdkRequestId(string prefix)

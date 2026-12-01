@@ -20,12 +20,12 @@ public partial class DemoBootstrap
     readonly List<HistoryNode> historyNodes = new List<HistoryNode>();
     readonly Dictionary<string, HistoryNode> historyByKey = new Dictionary<string, HistoryNode>();
     static readonly string[] LocoNames = {
-        "潘尼达伦", "萨拉曼卡", "喷气比利", "旅行者一号", "火箭号", "约翰牛", "鹰号", "仙女皇后", "纽约中央 999",
-        "飞翔的苏格兰人", "野鸭号", "大男孩型", "南风 4B 型", "TGV 东南型",
+        "潘尼达伦", "萨拉曼卡", "喷气比利", "旅行者一号", "火箭号", "约翰牛", "鹰号", "仙女皇后", "新港中央 999",
+        "飞翔的北境人", "野鸭号", "大男孩型", "南风 4B 型", "飞虹东南型",
         "CH-2A 和韵号", "CH-400 天工号",
-        "鳄鱼电力机车", "德铁 01 型", "DRG 05 型", "挑战者型", "GG1 电力机车", "日本 C62 型",
-        "EMD F7 型", "德铁 V200 型", "前进型蒸汽机车", "BB 9004 型", "三角洲型", "东风 1 型",
-        "日本 EF58 型", "城际 125 HST", "东风 5 型", "新干线 100 系", "东风 11 型", "韶山 9 型"
+        "鳄鱼电力机车", "铁原 01 型", "铁原 05 型", "挑战者型", "GG1 电力机车", "朝日 C62 型",
+        "EMD F7 型", "铁原 V200 型", "前进型蒸汽机车", "BB 9004 型", "三角洲型", "东风 1 型",
+        "朝日 EF58 型", "城际 125 HST", "东风 5 型", "流光 100 系", "东风 11 型", "南岳 9 型"
     };
     static readonly string[] LocoYears = {
         "1804", "1812", "1813", "1825", "1829", "1831", "1835", "1855", "1893",
@@ -161,28 +161,28 @@ public partial class DemoBootstrap
         AddHistory("damage", "轨道受损", 0, 4, -2, "早期机车重量与脆弱轨道之间的矛盾造成轨道损坏，显示新技术需要配套改进。", "rack");
         AddHistoryLoco(1, 1, 4, "1812 年萨拉曼卡采用齿轨传动，是早期商业蒸汽机车的代表之一。", "rack");
         AddHistory("coupled", "多轮分担载重", 4, 4, 2, "通过多轮及传动安排分担重量，改善早期机车对脆弱轨道的适应。", "adhesion");
-        AddHistoryLoco(2, 5, 5, "喷气比利于 1813—1814 年在怀勒姆煤矿使用，是现存最古老的蒸汽机车之一。", "adhesion", "coupled");
+        AddHistoryLoco(2, 5, 5, "喷气比利于 1813—1814 年在北岭煤矿使用，是现存最古老的蒸汽机车之一。", "adhesion", "coupled");
         AddHistory("twocyl", "双汽缸驱动", 2, 5, 3, "双汽缸布置改善动力传递，帮助机车从不同曲柄位置起动。", LocoKey(1), "piston");
         AddHistory("rods", "连杆驱动", 4, 6, 3, "连杆把汽缸往复运动转化为车轮旋转，并可带动多个动轮。", "twocyl", "coupled");
-        AddHistoryLoco(3, 3, 7, "旅行者一号在 1825 年斯托克顿—达灵顿铁路开通时牵引列车。", "rods", LocoKey(2));
+        AddHistoryLoco(3, 3, 7, "旅行者一号在 1825 年矿港—达岭铁路开通时牵引列车。", "rods", LocoKey(2));
         AddHistory("public", "公共铁路运营", 1, 8, 3, "蒸汽牵引进入公共铁路，客货运输开始形成更广阔的运营场景。", LocoKey(3));
         AddHistory("blast", "排汽引风", 3, 8, 3, "将排汽引向烟囱能够加强炉膛通风；这一做法在早期机车的发展中不断改进。", LocoKey(3));
         AddHistory("tubes", "多烟管锅炉", 5, 8, 4, "多根烟管增加受热面积，提升锅炉产汽能力，成为火箭号的重要设计特征。", LocoKey(3), "valve");
-        AddHistoryLoco(4, 4, 9, "1829 年火箭号参加雷恩希尔机车竞赛，多烟管锅炉与引风设计影响了后来的机车。", "blast", "tubes");
+        AddHistoryLoco(4, 4, 9, "1829 年火箭号参加雨山机车竞赛，多烟管锅炉与引风设计影响了后来的机车。", "blast", "tubes");
         AddHistory("speedrisk", "速度与安全", 1, 10, -3, "速度增加也放大制动和轨道不平顺带来的风险，技术进步伴随着新的运行代价。", "public", LocoKey(4));
-        AddHistory("guide", "导轮与曲线", 3, 10, 3, "约翰牛在美国运行时增设前导轮，以改善机车通过曲线和不平顺轨道的表现。", LocoKey(4), "rods");
-        AddHistoryLoco(5, 4, 11, "约翰牛于 1831 年抵达美国，后续增设导轮以减少脱轨问题。", "guide");
-        AddHistoryLoco(6, 6, 11, "鹰号是 1835 年德国首条铁路运营的早期蒸汽机车代表。", LocoKey(4), "public");
+        AddHistory("guide", "导轮与曲线", 3, 10, 3, "约翰牛在海外新陆运行时增设前导轮，以改善机车通过曲线和不平顺轨道的表现。", LocoKey(4), "rods");
+        AddHistoryLoco(5, 4, 11, "约翰牛于 1831 年远渡新陆，后续增设导轮以减少脱轨问题。", "guide");
+        AddHistoryLoco(6, 6, 11, "鹰号是 1835 年铁原首条铁路运营的早期蒸汽机车代表。", LocoKey(4), "public");
         AddHistory("manufacture", "机车工厂", 1, 12, 2, "机车工厂和维修体系的发展有助于制造、维护并持续改进机车。", "public", LocoKey(5));
         AddHistory("braking", "连续制动探索", 3, 12, 2, "列车长度和速度增加后，如何让整列车更可靠地制动成为重要问题。", "speedrisk", "guide");
         AddHistory("feed", "锅炉给水", 5, 12, 2, "可靠地向锅炉补水是持续运行蒸汽机车的基础。", "tubes", LocoKey(6));
-        AddHistoryLoco(7, 6, 13, "仙女皇后是一台 1855 年建造、服务于印度铁路的早期蒸汽机车。", "feed", "manufacture");
+        AddHistoryLoco(7, 6, 13, "仙女皇后是一台 1855 年建造、服务于南洋铁路的早期蒸汽机车。", "feed", "manufacture");
         AddHistory("injector", "蒸汽注水器", 5, 14, 3, "蒸汽注水器利用蒸汽将水送入锅炉，简化了锅炉给水装置。", "feed", LocoKey(7));
         AddHistory("straightbrake", "直通空气制动", 2, 14, 2, "直通空气制动将制动力传向整列车，但管路破损时存在失去制动力的风险。", "braking");
         AddHistory("brakefault", "制动管破损", 1, 15, -2, "直通空气制动的管路若破损，制动空气可能流失；这一局限促使工程师继续改良。", "straightbrake");
         AddHistory("autobrake", "自动空气制动", 3, 16, 4, "自动空气制动利用管路压力变化控制制动，针对断管等问题提供更可靠的制动方式。", "straightbrake", "brakefault");
         AddHistory("running", "高速走行", 5, 16, 3, "改进车轮、车架与导向布置，有助于高速运行；安全制动仍然是必要配套。", "guide", "manufacture");
-        AddHistoryLoco(8, 4, 17, "纽约中央铁路 999 号是 19 世纪末快速蒸汽机车的代表之一。", "running", "autobrake", "injector");
+        AddHistoryLoco(8, 4, 17, "新港中央铁路 999 号是 19 世纪末快速蒸汽机车的代表之一。", "running", "autobrake", "injector");
         AddHistory("steamengine", "紧凑型蒸汽机", 2, 2, 2, "高压蒸汽有助于缩小动力装置，为机车上安装蒸汽机创造条件。", "pressure");
         AddHistory("minehaul", "矿山蒸汽运输", 0, 3, 2, "早期蒸汽机车在矿山运输中与马匹牵引并存，逐渐积累轨道运输经验。", LocoKey(0));
         AddHistory("walking", "机械步行机车", 0, 5, -2, "布伦顿的机械步行机车试图以机械腿推动机车；1815 年其锅炉爆炸造成严重伤亡。", "rack");
@@ -192,10 +192,10 @@ public partial class DemoBootstrap
         AddHistory("pressureloss", "蒸汽消耗", 4, 6, -1, "蒸汽动力的燃料和水消耗增加了早期运输成本，也推动锅炉效率持续改进。", "firetube");
         AddHistory("boilerburst", "旅行者号锅炉事故", 0, 9, -3, "1828 年旅行者一号锅炉爆炸，司机约翰·克里遇难；事故显示安全操作的重要性。", LocoKey(3), "valve");
         AddHistory("rebuild", "事故后的重建", 0, 10, 2, "锅炉爆炸后机车得到重建，运行经验推动早期铁路继续改进设备与维护。", "boilerburst");
-        AddHistory("rainhill", "雷恩希尔试验", 5, 10, 2, "1829 年的雷恩希尔机车竞赛为铁路比较机车方案提供了公开试验场。", LocoKey(4));
+        AddHistory("rainhill", "雨山试验", 5, 10, 2, "1829 年的雨山机车竞赛为铁路比较机车方案提供了公开试验场。", LocoKey(4));
         AddHistory("twinreturn", "双回程烟道", 4, 9, 2, "旅行者一号后来的双回程烟道扩大了受热面积，体现了持续改造的工程实践。", "returnflue");
         AddHistory("locoworks", "斯蒂芬森机车厂", 0, 8, 2, "1823 年设立的机车制造厂为铁路机车生产与工程积累提供了组织基础。", "rods");
-        AddHistory("leadingtruck", "美国导向轮改装", 4, 12, 2, "约翰牛为适应曲线和不平顺轨道增加前导轮，反映出不同铁路条件下的改装。", LocoKey(5), "guide");
+        AddHistory("leadingtruck", "新陆导向轮改装", 4, 12, 2, "约翰牛为适应曲线和不平顺轨道增加前导轮，反映出不同铁路条件下的改装。", LocoKey(5), "guide");
         AddHistory("linkmotion", "联杆配汽机构", 2, 13, 3, "1842 年的机车工作图纸记录了联杆配汽机构；这类机构用于控制蒸汽进排及反向。", "rods", "manufacture");
         AddHistory("firebox", "火箱受热面", 4, 13, 2, "19 世纪中叶的工程图比较不同机车火箱和锅炉受热面积，帮助工程师研究蒸汽发生能力。", "tubes", "feed");
         AddHistory("ramsvalve", "弹簧式安全阀", 1, 14, 3, "1856 年拉姆斯博顿设计的安全阀采用弹簧加压，旨在减少人为调整安全阀的风险。", "valve", "boilerburst");
@@ -203,14 +203,14 @@ public partial class DemoBootstrap
         AddHistory("directair", "空气制动推广", 1, 15, 2, "1869 年西屋公司成立，制造空气制动装置；制动技术随后经历多次改良。", "straightbrake");
         AddHistory("tripvalve", "自动制动控制", 2, 17, 3, "自动空气制动通过列车管压力变化控制制动，使断管等情况下的制动更可靠。", "autobrake");
         AddHistory("cylinderdrain", "汽缸排水与泄压", 4, 16, 2, "霍尔特 1878 年的汽缸排水与泄压阀将两类安全功能合并，以应对汽缸内的积水和超压。", "piston", "ramsvalve");
-        AddHistory("safetyact", "铁路安全装置", 0, 18, 2, "1893 年美国铁路安全装置法推动空气制动器与自动车钩等安全设备的应用。", "autobrake", "manufacture");
+        AddHistory("safetyact", "铁路安全装置", 0, 18, 2, "1893 年新陆铁路安全装置法推动空气制动器与自动车钩等安全设备的应用。", "autobrake", "manufacture");
 
         ConfigureResearchEffects();
         AddOperatingStudies();
 
         // 二十世纪 · 内燃电气卷册（1900—1999）
         AddEraHistory(1, 1905, ResearchEffect.Speed, "superheated_steam", "过热蒸汽锅炉", 4, "二十世纪初广泛采用过热器提升蒸汽干度与热效率，奠定大型高速干线机车基础。");
-        AddEraHistoryLoco(1, 9, "1923 年投入伦敦—爱丁堡不停站特快，开启长途高速蒸汽客运经典时代。", "superheated_steam");
+        AddEraHistoryLoco(1, 9, "1923 年投入雾都—北城不停站特快，开启长途高速蒸汽客运经典时代。", "superheated_steam");
         AddEraHistory(1, 1932, ResearchEffect.Speed, "streamline_body", "流线型减阻车体", 4, "风洞实验修型大幅削减高速气动阻力，降低特快列车高区段能耗。", "superheated_steam");
         AddEraHistory(1, 1936, ResearchEffect.Capacity, "auto_block", "自动闭塞信号", 5, "轨道电路配合色灯自动闭塞缩减追踪间隔，成倍提升繁忙干线断面通过力。", LocoKey(9));
         AddEraHistoryLoco(1, 10, "1938 年创下 203 km/h 蒸汽机车世界极速纪录，成为流线型蒸汽时代的永恒丰碑。", LocoKey(9), "streamline_body");
@@ -231,7 +231,7 @@ public partial class DemoBootstrap
         AddEraHistory(2, 2013, ResearchEffect.Demand, "immersed_tunnel", "跨海沉管隧道工程", 5, "深水沉管隧道与超长跨海大桥彻底打通沧海湾口天堑，激活跨湾超级客流走廊。", "ballastless_track");
         AddEraHistoryLoco(2, 15, "智能高速标准动车组标杆，极低气动阻力与高可靠冗余裕度领衔山海主干网。", LocoKey(14), "regen_braking");
         AddEraHistory(2, 2019, ResearchEffect.Station, "smart_hub_ato", "智慧站台与 ATO 自动驾驶", 6, "全自动折返、精准停靠与站内智慧导乘协同，显著放大综合枢纽日吞吐容量。", "immersed_tunnel", LocoKey(15));
-        AddEraHistory(2, 2021, ResearchEffect.Transfer, "seamless_transfer", "四网融合一码无感换乘", 6, "国铁干线、城际铁路与城市地铁安检互认、票制融通，消弭跨线换乘时间摩擦。", "smart_hub_ato");
+        AddEraHistory(2, 2021, ResearchEffect.Transfer, "seamless_transfer", "四网融合一码无感换乘", 6, "干线铁路、城际铁路与城市地铁安检互认、票制融通，消弭跨线换乘时间摩擦。", "smart_hub_ato");
         AddEraHistory(2, 2023, ResearchEffect.Speed, "ai_dynamic_dispatch", "AI 潮汐动态重联", 6, "根据实时客流热力自动重联加开潮汐班次，全面拉升跨湾列车全网直达旅行速度。", LocoKey(15), "seamless_transfer");
         AddEraHistory(2, 2025, ResearchEffect.Demand, "bay_integrated_grid", "山海一小时超级铁路圈", 7, "双屿与榕川九城轨道全域闭环直通，开创同城化山海湾新纪元。", "ai_dynamic_dispatch", "seamless_transfer");
 

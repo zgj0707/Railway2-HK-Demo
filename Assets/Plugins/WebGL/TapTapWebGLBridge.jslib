@@ -1,11 +1,88 @@
 mergeInto(LibraryManager.library, {
   TapTapJS_IsAvailable: function () {
     if (typeof window === "undefined") return 0;
-    var hasAd = typeof window.ShowRewardVideoAd === "function" ||
-      (window.tap && typeof window.tap.createRewardedVideoAd === "function") ||
+    var hasTap = typeof tap !== "undefined" && typeof tap.createRewardedVideoAd === "function";
+    var hasWindowTap = window.tap && typeof window.tap.createRewardedVideoAd === "function";
+    var hasLegacy = typeof window.ShowRewardVideoAd === "function" ||
       (window.tap && typeof window.tap.showRewardVideoAd === "function") ||
       (window.TapSDK && typeof window.TapSDK.showRewardVideoAd === "function");
-    return hasAd ? 1 : 0;
+    return (hasTap || hasWindowTap || hasLegacy) ? 1 : 0;
+  },
+
+  TapTapJS_PreloadRewardVideoAd: function () {
+    if (typeof window === "undefined") return;
+    var tapObj = typeof tap !== "undefined" ? tap : (window.tap || null);
+    if (!tapObj || typeof tapObj.createRewardedVideoAd !== "function") return;
+
+    try {
+      var placements = { landscape: "1054323", portrait: "1054324" };
+      var width = typeof globalThis !== "undefined" ? globalThis.innerWidth : window.innerWidth;
+      var height = typeof globalThis !== "undefined" ? globalThis.innerHeight : window.innerHeight;
+      if (!(width > 0 && height > 0) && typeof tapObj.getSystemInfoSync === "function") {
+        var info = tapObj.getSystemInfoSync() || {};
+        var hasWin = info.windowWidth > 0 && info.windowHeight > 0;
+        width = hasWin ? info.windowWidth : info.screenWidth;
+        height = hasWin ? info.windowHeight : info.screenHeight;
+      }
+      if (!(width > 0 && height > 0)) return;
+
+      var orientation = width > height ? "landscape" : "portrait";
+      var adUnitId = placements[orientation];
+      if (!adUnitId) return;
+
+      var mgr = window.__ttRewardedAdMgr;
+      if (mgr && mgr.ad && mgr.orientation === orientation) return;
+
+      if (mgr && mgr.ad && typeof mgr.ad.destroy === "function") {
+        try { mgr.ad.destroy(); } catch (e) {}
+      }
+
+      var ad = tapObj.createRewardedVideoAd({ adUnitId: adUnitId, orientation: orientation });
+      mgr = {
+        ad: ad,
+        orientation: orientation,
+        adUnitId: adUnitId,
+        activeSettler: null
+      };
+      window.__ttRewardedAdMgr = mgr;
+
+      ad.onLoad(function () {
+        console.log("[TapTapAd] rewarded video loaded:", adUnitId, orientation);
+      });
+
+      ad.onError(function (err) {
+        var code = err && (err.errCode || err.code) ? String(err.errCode || err.code) : "AD_ERROR";
+        var msg = err && (err.errMsg || err.message) ? String(err.errMsg || err.message) : "ad load/show error";
+        console.error("[TapTapAd] error:", code, msg);
+        if (mgr.activeSettler) {
+          var settler = mgr.activeSettler;
+          mgr.activeSettler = null;
+          settler(false, false, code, msg);
+        }
+      });
+
+      ad.onClose(function (res) {
+        var isEnded = !!(res && res.isEnded);
+        console.log("[TapTapAd] closed, isEnded:", isEnded);
+        if (mgr.activeSettler) {
+          var settler = mgr.activeSettler;
+          mgr.activeSettler = null;
+          if (isEnded) {
+            settler(true, false, "", "ok");
+          } else {
+            settler(false, true, "MANUAL_CLOSE", "embed manual close");
+          }
+        }
+      });
+
+      if (typeof ad.load === "function") {
+        ad.load().catch(function (err) {
+          console.warn("[TapTapAd] preload skipped/failed:", err);
+        });
+      }
+    } catch (e) {
+      console.warn("[TapTapAd] preload exception:", e);
+    }
   },
 
   TapTapJS_ShowRewardVideoAd: function (requestIdPtr, adKeyPtr, itemNamePtr) {
@@ -31,7 +108,101 @@ mergeInto(LibraryManager.library, {
       }
     }
 
-    function resolveAdFn() {
+    // 1. 优先使用 TapTap 小游戏/H5 官方全局 tap.createRewardedVideoAd API
+    var tapObj = typeof window !== "undefined"
+      ? (typeof tap !== "undefined" ? tap : (window.tap || null))
+      : null;
+
+    if (tapObj && typeof tapObj.createRewardedVideoAd === "function") {
+      try {
+        var placements = { landscape: "1054323", portrait: "1054324" };
+        var width = typeof globalThis !== "undefined" ? globalThis.innerWidth : window.innerWidth;
+        var height = typeof globalThis !== "undefined" ? globalThis.innerHeight : window.innerHeight;
+        if (!(width > 0 && height > 0) && typeof tapObj.getSystemInfoSync === "function") {
+          var info = tapObj.getSystemInfoSync() || {};
+          var hasWin = info.windowWidth > 0 && info.windowHeight > 0;
+          width = hasWin ? info.windowWidth : info.screenWidth;
+          height = hasWin ? info.windowHeight : info.screenHeight;
+        }
+        if (!(width > 0 && height > 0)) {
+          sendResult(false, false, "WINDOW_NOT_READY", "游戏窗口尺寸未就绪");
+          return;
+        }
+
+        var orientation = width > height ? "landscape" : "portrait";
+        var adUnitId = placements[orientation];
+        if (!adUnitId) {
+          sendResult(false, false, "NO_PLACEMENT", "当前方向没有可用激励位");
+          return;
+        }
+
+        var mgr = window.__ttRewardedAdMgr;
+        if (!mgr || !mgr.ad || mgr.orientation !== orientation) {
+          if (mgr && mgr.ad && typeof mgr.ad.destroy === "function") {
+            try { mgr.ad.destroy(); } catch (e) {}
+          }
+          var newAd = tapObj.createRewardedVideoAd({ adUnitId: adUnitId, orientation: orientation });
+          mgr = {
+            ad: newAd,
+            orientation: orientation,
+            adUnitId: adUnitId,
+            activeSettler: null
+          };
+          window.__ttRewardedAdMgr = mgr;
+
+          newAd.onLoad(function () {
+            console.log("[TapTapAd] rewarded video loaded:", adUnitId, orientation);
+          });
+
+          newAd.onError(function (err) {
+            var code = err && (err.errCode || err.code) ? String(err.errCode || err.code) : "AD_ERROR";
+            var msg = err && (err.errMsg || err.message) ? String(err.errMsg || err.message) : "ad error";
+            if (mgr.activeSettler) {
+              var settler = mgr.activeSettler;
+              mgr.activeSettler = null;
+              settler(false, false, code, msg);
+            }
+          });
+
+          newAd.onClose(function (res) {
+            var isEnded = !!(res && res.isEnded);
+            if (mgr.activeSettler) {
+              var settler = mgr.activeSettler;
+              mgr.activeSettler = null;
+              if (isEnded) {
+                settler(true, false, "", "ok");
+              } else {
+                settler(false, true, "MANUAL_CLOSE", "embed manual close");
+              }
+            }
+          });
+        }
+
+        mgr.activeSettler = sendResult;
+        mgr.ad.show().catch(function (showError) {
+          console.warn("[TapTapAd] show not ready, reloading once:", showError);
+          if (!mgr.ad || typeof mgr.ad.load !== "function") {
+            if (mgr.activeSettler === sendResult) mgr.activeSettler = null;
+            sendResult(false, false, "SHOW_FAILED", "广告未就绪");
+            return;
+          }
+          return mgr.ad.load()
+            .then(function () { return mgr.ad.show(); })
+            .catch(function (retryErr) {
+              var rCode = retryErr && (retryErr.errCode || retryErr.code) ? String(retryErr.errCode || retryErr.code) : "RETRY_FAILED";
+              var rMsg = retryErr && (retryErr.errMsg || retryErr.message) ? String(retryErr.errMsg || retryErr.message) : "广告暂无填充";
+              if (mgr.activeSettler === sendResult) mgr.activeSettler = null;
+              sendResult(false, false, rCode, rMsg);
+            });
+        });
+      } catch (e) {
+        sendResult(false, false, "EXCEPTION", e && e.message ? e.message : "tap ad exception");
+      }
+      return;
+    }
+
+    // 2. 兼容旧式全局函数注入
+    function resolveLegacyAdFn() {
       if (typeof window === "undefined") return null;
       if (typeof window.ShowRewardVideoAd === "function") return window.ShowRewardVideoAd;
       if (window.tap && typeof window.tap.showRewardVideoAd === "function") {
@@ -43,7 +214,7 @@ mergeInto(LibraryManager.library, {
       return null;
     }
 
-    var adFn = resolveAdFn();
+    var adFn = resolveLegacyAdFn();
     if (adFn) {
       try {
         adFn({
@@ -73,7 +244,7 @@ mergeInto(LibraryManager.library, {
       return;
     }
 
-    // 浏览器本地预览环境未注入宿主 TapTap 广告 SDK 时，弹出仿真激励短片倒计时框（支持正常看完或中途关闭）
+    // 3. 普通离线浏览器预览环境未注入宿主 TapTap 广告 SDK 时，弹出仿真激励短片倒计时框
     try {
       if (typeof document !== "undefined" && document.body) {
         var existing = document.getElementById("tt-preview-ad-overlay");

@@ -12,7 +12,7 @@ public partial class DemoBootstrap
         AddEraHistory(1, 1901, ResearchEffect.Capacity, "era20_mechanical_interlock", "机械联锁道岔", 3, "道岔与信号机机械联锁，防止进路冲突引发的正面与侧面碰撞。", "superheated_steam");
         AddEraHistory(1, 1902, ResearchEffect.Vehicle, "era20_piston_valve", "活塞式汽阀", 3, "以活塞阀替代滑阀，减少漏汽与磨损，提高蒸汽利用效率。", "superheated_steam");
         AddEraHistory(1, 1903, ResearchEffect.Capacity, "era20_belpaire_firebox", "宽顶火箱", 3, "贝尔派尔火箱扩大燃烧空间与受热面，改善大功率机车的持续供汽。", "superheated_steam");
-        AddEraHistory(1, 1903, ResearchEffect.Track, "era20_three_phase_test", "三相交流试验线", 3, "欧洲试验线验证三相交流供电，为干线电气化提供早期工程样本。", "superheated_steam");
+        AddEraHistory(1, 1903, ResearchEffect.Track, "era20_three_phase_test", "三相交流试验线", 3, "西海试验线验证三相交流供电，为干线电气化提供早期工程样本。", "superheated_steam");
         AddEraHistory(1, 1904, ResearchEffect.Capacity, "era20_track_circuit", "轨道电路", 4, "利用钢轨传导电流检测区段占用，成为自动信号与闭塞的技术基础。", "era20_mechanical_interlock");
         AddEraHistory(1, 1904, ResearchEffect.Station, "era20_train_telephone", "行车电话", 2, "车站与调度间架设专用电话，缩短列车运行命令的传递时间。", "era20_mechanical_interlock");
         AddEraHistory(1, 1905, ResearchEffect.Speed, "era20_walschaerts_gear", "华氏阀动装置", 4, "华氏阀动机构精确控制进排汽相位，成为二十世纪蒸汽机车主流配汽方式。", "era20_superheater_test");
@@ -48,7 +48,7 @@ public partial class DemoBootstrap
         AddEraHistory(1, 1919, ResearchEffect.Capacity, "era20_interlocking_tower", "联锁信号楼", 3, "集中操纵道岔与信号，减少车站值班员误操作。", "era20_track_circuit");
         AddEraHistory(1, 1919, ResearchEffect.Vehicle, "era20_lubricator", "集中润滑装置", 2, "集中供油减少走行部磨损，降低途中故障停摆概率。", "era20_axlebox_roller");
         AddEraHistory(1, 1919, ResearchEffect.Capacity, "era20_train_order", "列车运行图编制", 3, "按区间能力编制运行图，协调客货列车开行秩序。", "era20_train_telephone");
-        AddEraHistoryLoco(1, 16, "1919 年阿尔卑斯山区干线投用的铰接式电力机车，以多节车体适应急弯与大坡道。", "era20_electric_mainline", "era20_axlebox_roller");
+        AddEraHistoryLoco(1, 16, "1919 年高岭山区干线投用的铰接式电力机车，以多节车体适应急弯与大坡道。", "era20_electric_mainline", "era20_axlebox_roller");
         AddEraHistory(1, 1920, ResearchEffect.Capacity, "era20_heavy_freight", "重载货运组织", 3, "长大编组与固定车底循环运用，提高干线货运通过能力。", "era20_mallet_articulated");
         AddEraHistory(1, 1920, ResearchEffect.Demand, "era20_steel_coach", "全钢客车", 3, "全钢结构提升客车强度与防火性能，改善长途乘坐安全。", "era20_cast_steel_wheel");
         AddEraHistory(1, 1921, ResearchEffect.Track, "era20_mangan_crossing", "高锰钢辙叉", 3, "高锰钢整铸辙叉提高道岔耐磨性，减少繁忙咽喉的更换频次。", "era20_rail_weight_up");
@@ -90,7 +90,7 @@ public partial class DemoBootstrap
         AddEraHistory(1, 1938, ResearchEffect.Vehicle, "era20_roller_bearing_wide", "滚动轴承推广", 3, "滚动轴承在客车与货车批量装用，降低燃轴事故。", "era20_roller_bearing_test");
         AddEraHistory(1, 1939, ResearchEffect.Track, "era20_heavy_rail_weld", "重型长钢轨", 3, "重型钢轨与长轨焊接结合，提升干线平顺性与承载能力。", "era20_long_welded_rail");
         AddEraHistory(1, 1939, ResearchEffect.Station, "era20_hump_auto", "驼峰自动控制", 3, "自动控制溜放速度与道岔，提高编组站作业能力。", "era20_hump_retarder");
-        AddEraHistoryLoco(1, 18, "1935 年德国流线型高速蒸汽机车，专为冲击两百公里时速而设计。", "streamline_body", "era20_high_speed_record");
+        AddEraHistoryLoco(1, 18, "1935 年铁原流线型高速蒸汽机车，专为冲击两百公里时速而设计。", "streamline_body", "era20_high_speed_record");
         AddEraHistory(1, 1940, ResearchEffect.Speed, "era20_war_electrification", "战时电气化推进", 3, "能源紧张推动电气化线路延伸，减少对煤炭运输的依赖。", "era20_electric_loco_test");
         AddEraHistory(1, 1940, ResearchEffect.Vehicle, "era20_boiler_steel", "锅炉钢板升级", 3, "高强度锅炉钢板提高承压能力，降低爆管与检修风险。", "era20_welded_boiler");
         AddEraHistory(1, 1941, ResearchEffect.Capacity, "era20_axle_counter", "计轴器雏形", 3, "以计轴方式检测区段空闲，为无轨道电路区段提供替代方案。", "era20_signal_relay");
@@ -113,8 +113,8 @@ public partial class DemoBootstrap
         AddEraHistory(1, 1949, ResearchEffect.Demand, "era20_coach_comfort", "客车舒适性改造", 2, "改进座椅与通风，提升中长途旅客出行体验。", "era20_air_condition");
         AddEraHistoryLoco(1, 19, "1943 年投用的铰接式重型货运蒸汽机车，以超大功率征服长陡坡道。", "era20_cast_frame", LocoKey(11));
         AddEraHistoryLoco(1, 20, "1943 年前后担当干线快车的主力电力机车，流线车体与高功率并重。", "era20_electric_loco_test", "era20_traction_motor");
-        AddEraHistoryLoco(1, 21, "1948 年日本推出的干线客货两用蒸汽机车，承担战后运输恢复主力。", "era20_cast_frame", "era20_boiler_efficiency");
-        AddEraHistoryLoco(1, 22, "1949 年量产的电传动内燃机车，流线外形成为北美干线牵引的象征。", "era20_diesel_mainline", "era20_traction_motor");
+        AddEraHistoryLoco(1, 21, "1948 年朝日域推出的干线客货两用蒸汽机车，承担战后运输恢复主力。", "era20_cast_frame", "era20_boiler_efficiency");
+        AddEraHistoryLoco(1, 22, "1949 年量产的电传动内燃机车，流线外形成为新陆干线牵引的象征。", "era20_diesel_mainline", "era20_traction_motor");
         AddEraHistory(1, 1950, ResearchEffect.Vehicle, "era20_diesel_hydraulic", "液力传动内燃", 3, "液力传动简化传动链，适合调车与中短途客货牵引。", "era20_diesel_mainline");
         AddEraHistory(1, 1950, ResearchEffect.Capacity, "era20_audio_track_circuit", "音频轨道电路", 3, "音频轨道电路抗干扰能力更强，适应电气化区段。", "era20_axle_counter");
         AddEraHistory(1, 1951, ResearchEffect.Capacity, "era20_ctc_line", "全线调度集中", 4, "全线信号与道岔集中控制，减少中间站值班人员。", "era20_central_control");
@@ -135,10 +135,10 @@ public partial class DemoBootstrap
         AddEraHistory(1, 1958, ResearchEffect.Track, "era20_track_laying_machine", "铺轨机", 2, "机械化铺轨提高施工速度，缩短新线建设周期。", "era20_mobile_flash_weld");
         AddEraHistory(1, 1959, ResearchEffect.Vehicle, "era20_disc_brake_hs", "高速盘形制动", 3, "盘形制动与防滑器配合，满足高速列车制动需求。", "era20_brake_disc");
         AddEraHistory(1, 1959, ResearchEffect.Vehicle, "era20_bogie_hs_proto", "高速转向架样机", 3, "样机验证高速运行稳定性与曲线通过性能。", "era20_air_spring_bogie");
-        AddEraHistoryLoco(1, 23, "1953 年德国液力传动内燃机车，兼顾干线客货运并推动内燃化转型。", "era20_diesel_hydraulic");
-        AddEraHistoryLoco(1, 25, "1955 年法国电力机车创下三百公里级试验速度，验证高压接触网潜力。", "era20_emu_electric", "era20_catenary_std");
-        AddEraHistoryLoco(1, 24, "1956 年起批量运用的干线货运蒸汽机车，长期担当中国铁路重载主力。", "era20_cast_frame", "era20_boiler_efficiency");
-        AddEraHistoryLoco(1, 28, "1952 年日本干线客运电力机车，承担东海道等主要干线的快车牵引。", "era20_emu_electric", "era20_catenary_std");
+        AddEraHistoryLoco(1, 23, "1953 年铁原液力传动内燃机车，兼顾干线客货运并推动内燃化转型。", "era20_diesel_hydraulic");
+        AddEraHistoryLoco(1, 25, "1955 年西海域电力机车创下三百公里级试验速度，验证高压接触网潜力。", "era20_emu_electric", "era20_catenary_std");
+        AddEraHistoryLoco(1, 24, "1956 年起批量运用的干线货运蒸汽机车，长期担当青锦干线重载主力。", "era20_cast_frame", "era20_boiler_efficiency");
+        AddEraHistoryLoco(1, 28, "1952 年朝日域干线客运电力机车，承担东岸干线等主要路网的快车牵引。", "era20_emu_electric", "era20_catenary_std");
         AddEraHistory(1, 1960, ResearchEffect.Track, "era20_rail_hardening", "钢轨全长淬火", 3, "全长淬火提高轨头硬度，延缓曲线与制动区段磨耗。", "era20_rail_grinding");
         AddEraHistory(1, 1960, ResearchEffect.Demand, "era20_bogie_light", "轻量化转向架", 3, "轻量化转向架降低簧下质量，改善高速运行平稳性。", "era20_air_spring_bogie");
         AddEraHistory(1, 1961, ResearchEffect.Demand, "era20_container_train", "集装箱班列", 3, "固定车底循环开行集装箱班列，稳定货运时效。", "era20_container_service");
@@ -159,8 +159,8 @@ public partial class DemoBootstrap
         AddEraHistory(1, 1968, ResearchEffect.Track, "era20_tunnel_boring", "隧道掘进机械", 3, "掘进机械提高长大隧道施工效率，缩短线路展线。", "era20_cable_stayed_bridge");
         AddEraHistory(1, 1969, ResearchEffect.Track, "era20_grand_bridge", "跨江大桥通车", 4, "公铁两用大桥通车，打通干线跨江瓶颈。", "era20_steel_bridge");
         AddEraHistory(1, 1969, ResearchEffect.Capacity, "era20_signal_full", "自动信号全覆盖", 3, "干线自动信号全线覆盖，压缩追踪间隔。", "era20_cab_signal");
-        AddEraHistoryLoco(1, 26, "1961 年英国高速柴油动车组，以流线车头与轻量化编组刷新内燃速度。", "era20_diesel_hydraulic", "era20_electric_hs");
-        AddEraHistoryLoco(1, 27, "1964 年起中国批量运用的干线内燃机车，开启内燃牵引替代蒸汽的进程。", "era20_diesel_electric_hs", "diesel_traction");
+        AddEraHistoryLoco(1, 26, "1961 年雾岛高速柴油动车组，以流线车头与轻量化编组刷新内燃速度。", "era20_diesel_hydraulic", "era20_electric_hs");
+        AddEraHistoryLoco(1, 27, "1964 年起青锦域批量运用的干线内燃机车，开启内燃牵引替代蒸汽的进程。", "era20_diesel_electric_hs", "diesel_traction");
         AddEraHistory(1, 1970, ResearchEffect.Capacity, "era20_dispatch_automation", "调度自动化", 3, "计算机辅助编制运行图，提高计划调整效率。", "era20_ctc_remote");
         AddEraHistory(1, 1970, ResearchEffect.Track, "era20_catenary_25kv", "二十五千伏工频", 4, "工频单相交流供电减少变电环节，适合长距离干线。", "era20_thyristor");
         AddEraHistory(1, 1970, ResearchEffect.Track, "era20_maintenance_machine", "大型养路机械", 3, "捣固与清筛机械提高线路维修质量与效率。", "era20_rail_expansion_joint");
@@ -203,7 +203,7 @@ public partial class DemoBootstrap
         AddEraHistory(1, 1989, ResearchEffect.Station, "era20_hs_station", "高速车站设计", 3, "高速车站优化站台与咽喉布置，保证高密度到发。", "era20_station_city");
         AddEraHistory(1, 1989, ResearchEffect.Track, "era20_rail_wear_hs", "高速轮轨磨耗治理", 3, "针对高速运营的轮轨匹配优化，降低磨耗与噪声。", "era20_rail_hs_grade");
         AddEraHistoryLoco(1, 30, "1984 年投入运用的调车内燃机车，大幅提升编组站与枢纽作业效率。", "era20_diesel_heavy", LocoKey(12));
-        AddEraHistoryLoco(1, 31, "1985 年投入东海道新干线的双层动车组，扩充高速线客运容量。", "era20_hs_network", "era20_ac_motor");
+        AddEraHistoryLoco(1, 31, "1985 年投入东岸高速干线的双层动车组，扩充高速线客运容量。", "era20_hs_network", "era20_ac_motor");
         AddEraHistory(1, 1990, ResearchEffect.Speed, "era20_emu_std", "动车组标准化", 3, "统一动车组接口与检修标准，降低全寿命成本。", "era20_emu_300");
         AddEraHistory(1, 1990, ResearchEffect.Capacity, "era20_ctc_net", "调度集中网络", 3, "调度集中联网运行，实现跨调度台协同指挥。", "era20_train_control_net");
         AddEraHistory(1, 1991, ResearchEffect.Speed, "era20_tilting_active", "主动倾摆", 3, "主动倾摆系统提高曲线速度与乘坐舒适性。", "era20_tilting_service");

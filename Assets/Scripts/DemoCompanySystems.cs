@@ -79,14 +79,14 @@ public partial class DemoBootstrap
         // 历史阶段：1800—1829 · 矿轨契约与特许立社
         new CompanyTechNode {
             key = "co_charter_1801", eraGroup = 0, year = 1801, branch = 1,
-            title = "萨里包运契约", periodLabel = "1801 年 · 公共收费铁路雏形",
-            desc = "1801 年英国萨里铁道获议会特许作为世界首条公共收费轨道运输社运营，奠定“集资修路、按程收费”的商业起点。",
+            title = "南岭包运契约", periodLabel = "1801 年 · 公共收费铁路雏形",
+            desc = "1801 年雾岛南岭铁道获议会特许作为世界首条公共收费轨道运输社运营，奠定“集资修路、按程收费”的商业起点。",
             effectSummary = "开站与商用筹备造价 -3%", parents = Array.Empty<string>()
         },
         new CompanyTechNode {
             key = "co_stock_1821", eraGroup = 0, year = 1821, branch = 2,
-            title = "议会筑路特许案", periodLabel = "1821 年 · 斯托克顿—达灵顿法案",
-            desc = "1821 年英国首条公共蒸汽铁路历经国会辩论取得法定筑路与征地特许状，确立近代铁路公司合股筹资法规。",
+            title = "议会筑路特许案", periodLabel = "1821 年 · 矿港—达岭法案",
+            desc = "1821 年雾岛首条公共蒸汽铁路历经国会辩论取得法定筑路与征地特许状，确立近代铁路公司合股筹资法规。",
             effectSummary = "全网铺轨造价 -4%", parents = new[] { "co_inst_1_07", "co_inst_2_13" }
         },
         new CompanyTechNode {
@@ -105,8 +105,8 @@ public partial class DemoBootstrap
         // 历史阶段：1830—1845 · 清算萌芽与标准时刻
         new CompanyTechNode {
             key = "co_fin_1", eraGroup = 0, year = 1830, branch = 2,
-            title = "复式分账精算", periodLabel = "1830 年 · 利物浦—曼彻斯特会计制",
-            desc = "1830 年利曼铁路严格区隔工程资本支出与煤耗、维护等日常营运账目，开创铁路精算成本核查传统。",
+            title = "复式分账精算", periodLabel = "1830 年 · 海港—工坊会计制",
+            desc = "1830 年海工铁路严格区隔工程资本支出与煤耗、维护等日常营运账目，开创铁路精算成本核查传统。",
             effectSummary = "铺轨造价再 -4%，线路与车辆日常维保 -4%", parents = new[] { "co_inst_4_10", "co_inst_2_18" }
         },
         new CompanyTechNode {
@@ -123,13 +123,13 @@ public partial class DemoBootstrap
         },
         new CompanyTechNode {
             key = "co_ops_1", eraGroup = 0, year = 1840, branch = 3,
-            title = "铁路统一标准时", periodLabel = "1840 年 · 大西部铁路标准时",
-            desc = "1840 年大西部铁路率先废除沿线各镇地方日晷时间、全网统一按伦敦标准时运行，塑造准点金字口碑。",
+            title = "铁路统一标准时", periodLabel = "1840 年 · 西岸干线标准时",
+            desc = "1840 年西岸干线率先废除沿线各镇地方日晷时间、全网统一按雾都标准时运行，塑造准点金字口碑。",
             effectSummary = "全网机车平均运营车速 +4%，每日科研产速 +4%", parents = new[] { "co_inst_3_04", "co_hr_1" }
         },
         new CompanyTechNode {
             key = "co_rch_1842", eraGroup = 0, year = 1842, branch = 3,
-            title = "伦敦铁路清算所", periodLabel = "1842 年 · 跨社联运清分机构",
+            title = "雾都铁路清算所", periodLabel = "1842 年 · 跨社联运清分机构",
             desc = "1842 年铁路清算所（RCH）设立，各家铁路公司据此实行联程一票直达并按里程自动清分票款。",
             effectSummary = "跨线换乘阻力降低 4%", parents = new[] { "co_ops_1", "co_fin_1", "co_booth_1826" }
         },
@@ -156,13 +156,13 @@ public partial class DemoBootstrap
         new CompanyTechNode {
             key = "co_ops_3", eraGroup = 0, year = 1851, branch = 3,
             title = "万国博览假日套票", periodLabel = "1851 年 · 托马斯·库克专列",
-            desc = "1851 年伦敦万国博览会期间，旅行包租专列与风景区往返套票爆红，开创“铁道+文旅”爆款营销先河。",
+            desc = "1851 年雾都万国博览会期间，旅行包租专列与风景区往返套票爆红，开创“铁道+文旅”爆款营销先河。",
             effectSummary = "含名胜车站的线路客票收入额外 +4%", parents = new[] { "co_inst_3_34", "co_fare_act_1844" }
         },
         new CompanyTechNode {
             key = "co_hotel_1854", eraGroup = 0, year = 1854, branch = 1,
             title = "终点站大酒店", periodLabel = "1854 年 · 站城一体物业先驱",
-            desc = "1854 年帕丁顿大西部酒店直通终点站月台开业，集住宿、宴会与商铺于一体，使铁路社从买路修桥迈向站前造城。",
+            desc = "1854 年西岸总站大酒店直通终点站月台开业，集住宿、宴会与商铺于一体，使铁路社从买路修桥迈向站前造城。",
             effectSummary = "站前物业每日租金 +4%，名胜地标站点吸客 +4%", parents = new[] { "co_ops_3", "co_re_1" }
         },
         new CompanyTechNode {
@@ -174,7 +174,7 @@ public partial class DemoBootstrap
         new CompanyTechNode {
             key = "co_hr_3", eraGroup = 0, year = 1862, branch = 0,
             title = "机务师徒传帮带", periodLabel = "1862 年 · 机车城夜校与工坊",
-            desc = "克鲁、斯温顿等铁路重镇兴办技校与工坊师徒制，老车长与大司炉言传身教，大幅摊薄人才进修耗费。",
+            desc = "机务城、锻造镇等铁路重镇兴办技校与工坊师徒制，老车长与大司炉言传身教，大幅摊薄人才进修耗费。",
             effectSummary = "人才进修经费 -4%，每日自然实训经验 +4%", parents = new[] { "co_ops_2", "co_inst_0_06" }
         },
 

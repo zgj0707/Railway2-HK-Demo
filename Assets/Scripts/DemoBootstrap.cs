@@ -3426,7 +3426,7 @@ public partial class DemoBootstrap : MonoBehaviour
             backdropTop = new Color(0.74f, 0.86f, 0.87f, 1f), backdropBottom = new Color(0.52f, 0.70f, 0.77f, 1f)
         },
         new ThemeSpec {
-            name = "工程蓝图", shortName = "蓝图", subtitle = "基建晒图 · 普鲁士蓝制图网格，硬核规划控最爱",
+            name = "工程蓝图", shortName = "蓝图", subtitle = "基建晒图 · 深靛蓝制图网格，硬核规划控最爱",
             paper = new Color(0.875f, 0.925f, 0.965f), paper2 = new Color(0.795f, 0.868f, 0.930f),
             cardBg = new Color(0.945f, 0.975f, 0.995f, 0.96f), headerBg = new Color(0.835f, 0.898f, 0.950f),
             ink = new Color(0.090f, 0.185f, 0.310f), inkSoft = new Color(0.260f, 0.390f, 0.540f),
@@ -3817,7 +3817,7 @@ public partial class DemoBootstrap : MonoBehaviour
         if (connected >= 128 && found >= 12 && income >= 200000f) return "全球铁道与交通总署";
         if (connected >= 114 && income >= 100000f) return "东半球轨道枢密院";
         if (connected >= 98 && income >= 50000f) return "欧亚大陆桥控股";
-        if (connected >= 80 && income >= 25000f) return "亚洲泛亚铁道局";
+        if (connected >= 80 && income >= 25000f) return "山海泛洲铁道局";
         if (connected >= 62 && found >= 8 && income >= 12000f) return "东亚路网财团";
         if (connected >= 44 && found >= 6 && income >= 5000f) return "南溟干线联合体";
         if (connected >= 28 && found >= 4 && income >= 2000f) return "山海铁路总社";
@@ -3834,7 +3834,7 @@ public partial class DemoBootstrap : MonoBehaviour
         if (connected < 28 || found < 4 || income < 2000f) return "下阶「山海铁路总社」：28 站 · 4 名胜 · 日利润 ¥2,000";
         if (connected < 44 || found < 6 || income < 5000f) return "下阶「南溟干线联合体」：44 站 · 6 名胜 · 日利润 ¥5,000";
         if (connected < 62 || found < 8 || income < 12000f) return "下阶「东亚路网财团」：62 站 · 8 名胜 · 日利润 ¥1.2万";
-        if (connected < 80 || income < 25000f) return "下阶「亚洲泛亚铁道局」：80 站 · 日利润 ¥2.5万";
+        if (connected < 80 || income < 25000f) return "下阶「山海泛洲铁道局」：80 站 · 日利润 ¥2.5万";
         if (connected < 98 || income < 50000f) return "下阶「欧亚大陆桥控股」：98 站 · 日利润 ¥5万";
         if (connected < 114 || income < 100000f) return "下阶「东半球轨道枢密院」：114 站 · 日利润 ¥10万";
         if (connected < 128 || found < 12 || income < 200000f) return "终阶「全球铁道与交通总署」：128 站 · 12 名胜 · 日利润 ¥20万";

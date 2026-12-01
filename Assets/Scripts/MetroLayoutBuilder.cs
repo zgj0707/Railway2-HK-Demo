@@ -63,7 +63,7 @@ public static class MetroLayoutBuilder
     static readonly Color[] DistinctPalette =
     {
         new Color(0.76f, 0.34f, 0.32f, 1f), // 砖红
-        new Color(0.27f, 0.49f, 0.72f, 1f), // 普鲁士蓝
+        new Color(0.27f, 0.49f, 0.72f, 1f), // 深靛蓝
         new Color(0.30f, 0.58f, 0.44f, 1f), // 松石绿
         new Color(0.80f, 0.54f, 0.28f, 1f), // 焦糖橙
         new Color(0.55f, 0.42f, 0.68f, 1f), // 莫兰迪紫

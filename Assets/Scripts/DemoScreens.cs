@@ -639,7 +639,7 @@ public partial class DemoBootstrap
     int lineFleetLineId, lineFleetSlot = -1, lineFleetAmount;
     static readonly string[] FleetPowerFilters = { "全部动力", "蒸汽", "内燃", "电力", "氢能", "双动力", "其他" };
     static readonly string[] FleetUseFilters = { "全部用途", "客运优先", "货运优先", "客货兼顾" };
-    static readonly string[] FleetRegionFilters = { "全部地区", "英国", "美国", "德国", "印度", "法国", "青锦域" };
+    static readonly string[] FleetRegionFilters = { "全部地区", "雾岛域", "新陆域", "铁原域", "南洋域", "西海域", "青锦域" };
     // 分类沿用目录用途划分；地区与动力覆盖 19/20/21 世纪全部 16 款机车。
     static readonly int[] FleetPowers =  { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3, 3, 3 };
     static readonly int[] FleetUses =    { 3, 2, 3, 3, 3, 2, 3, 3, 1, 1, 1, 2, 3, 1, 1, 1 };
