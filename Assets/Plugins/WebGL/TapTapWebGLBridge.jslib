@@ -136,65 +136,67 @@ mergeInto(LibraryManager.library, {
           return;
         }
 
-        var mgr = window.__ttRewardedAdMgr;
-        if (!mgr || !mgr.ad || mgr.orientation !== orientation) {
-          if (mgr && mgr.ad && typeof mgr.ad.destroy === "function") {
-            try { mgr.ad.destroy(); } catch (e) {}
-          }
-          var newAd = tapObj.createRewardedVideoAd({ adUnitId: adUnitId, orientation: orientation });
-          mgr = {
-            ad: newAd,
-            orientation: orientation,
-            adUnitId: adUnitId,
-            activeSettler: null
-          };
-          window.__ttRewardedAdMgr = mgr;
+        var attemptId = 0;
+        var fallbackUsed = false;
 
-          newAd.onLoad(function () {
-            console.log("[TapTapAd] rewarded video loaded:", adUnitId, orientation);
-          });
+        function startAttempt(targetOrientation, forceNew) {
+          if (settled) return;
+          var id = ++attemptId;
+          var mgr = window.__ttRewardedAdMgr;
+          var unit = placements[targetOrientation];
 
-          newAd.onError(function (err) {
-            var code = err && (err.errCode || err.code) ? String(err.errCode || err.code) : "AD_ERROR";
-            var msg = err && (err.errMsg || err.message) ? String(err.errMsg || err.message) : "ad error";
-            if (mgr.activeSettler) {
-              var settler = mgr.activeSettler;
-              mgr.activeSettler = null;
-              settler(false, false, code, msg);
+          function finish(success, manualClose, code, message) {
+            if (settled || id !== attemptId) return;
+            if (mgr && mgr.activeSettler === finish) mgr.activeSettler = null;
+            if (!success && !manualClose && targetOrientation === "landscape" && !fallbackUsed) {
+              fallbackUsed = true;
+              startAttempt("portrait", true);
+              return;
             }
-          });
+            sendResult(success, manualClose, code, message);
+          }
 
-          newAd.onClose(function (res) {
-            var isEnded = !!(res && res.isEnded);
-            if (mgr.activeSettler) {
-              var settler = mgr.activeSettler;
-              mgr.activeSettler = null;
-              if (isEnded) {
-                settler(true, false, "", "ok");
-              } else {
-                settler(false, true, "MANUAL_CLOSE", "embed manual close");
+          try {
+            if (forceNew || !mgr || !mgr.ad || mgr.orientation !== targetOrientation) {
+              if (mgr && mgr.ad && typeof mgr.ad.destroy === "function") {
+                try { mgr.ad.destroy(); } catch (e) {}
               }
+              var ad = tapObj.createRewardedVideoAd({ adUnitId: unit, orientation: targetOrientation });
+              mgr = { ad: ad, orientation: targetOrientation, adUnitId: unit, activeSettler: null };
+              window.__ttRewardedAdMgr = mgr;
+              (function (ownedMgr) {
+                ad.onLoad(function () { console.log("[TapTapAd] rewarded video loaded:", unit, targetOrientation); });
+                ad.onError(function (err) {
+                  var code = err && (err.errCode || err.code) ? String(err.errCode || err.code) : "AD_ERROR";
+                  var msg = err && (err.errMsg || err.message) ? String(err.errMsg || err.message) : "ad error";
+                  if (ownedMgr.activeSettler) ownedMgr.activeSettler(false, false, code, msg);
+                });
+                ad.onClose(function (res) {
+                  if (ownedMgr.activeSettler) ownedMgr.activeSettler(!!(res && res.isEnded), !(res && res.isEnded),
+                    res && res.isEnded ? "" : "MANUAL_CLOSE", res && res.isEnded ? "ok" : "embed manual close");
+                });
+              })(mgr);
             }
-          });
-        }
-
-        mgr.activeSettler = sendResult;
-        mgr.ad.show().catch(function (showError) {
-          console.warn("[TapTapAd] show not ready, reloading once:", showError);
-          if (!mgr.ad || typeof mgr.ad.load !== "function") {
-            if (mgr.activeSettler === sendResult) mgr.activeSettler = null;
-            sendResult(false, false, "SHOW_FAILED", "广告未就绪");
-            return;
-          }
-          return mgr.ad.load()
-            .then(function () { return mgr.ad.show(); })
-            .catch(function (retryErr) {
-              var rCode = retryErr && (retryErr.errCode || retryErr.code) ? String(retryErr.errCode || retryErr.code) : "RETRY_FAILED";
-              var rMsg = retryErr && (retryErr.errMsg || retryErr.message) ? String(retryErr.errMsg || retryErr.message) : "广告暂无填充";
-              if (mgr.activeSettler === sendResult) mgr.activeSettler = null;
-              sendResult(false, false, rCode, rMsg);
+            mgr.activeSettler = finish;
+            Promise.resolve(mgr.ad.show()).catch(function (showError) {
+              if (settled || id !== attemptId) return;
+              if (!mgr.ad || typeof mgr.ad.load !== "function") {
+                finish(false, false, "SHOW_FAILED", "广告未就绪");
+                return;
+              }
+              return Promise.resolve(mgr.ad.load()).then(function () {
+                if (!settled && id === attemptId) return mgr.ad.show();
+              }).catch(function (err) {
+                var code = err && (err.errCode || err.code) ? String(err.errCode || err.code) : "RETRY_FAILED";
+                var msg = err && (err.errMsg || err.message) ? String(err.errMsg || err.message) : "广告暂无填充";
+                finish(false, false, code, msg);
+              });
             });
-        });
+          } catch (err) {
+            finish(false, false, "EXCEPTION", err && err.message ? err.message : "tap ad exception");
+          }
+        }
+        startAttempt(orientation, false);
       } catch (e) {
         sendResult(false, false, "EXCEPTION", e && e.message ? e.message : "tap ad exception");
       }

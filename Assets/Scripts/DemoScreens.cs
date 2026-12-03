@@ -1391,6 +1391,18 @@ public partial class DemoBootstrap
         Toast("已换装：" + LineSkinNames[skin] + "（" + SkinPerkSummary(skin) + "）");
     }
 
+    void WatchRewardedAdDirect(string adKey, int requiredCount, string itemName, Action onPermanentUnlock, Action onTrialUnlock = null)
+    {
+        RequestTapTapRewardedAd(adKey, itemName, () => {
+            int next = (adWatchCounts.TryGetValue(adKey, out int cur) ? cur : 0) + 1;
+            adWatchCounts[adKey] = next;
+            PlayTone(true);
+            if (next >= requiredCount) onPermanentUnlock?.Invoke();
+            else onTrialUnlock?.Invoke();
+            SaveGame();
+        });
+    }
+
     void PromptRewardedAd(string adKey, int requiredCount, string itemName, Action onPermanentUnlock, Action onTrialUnlock = null)
     {
         int watched = adWatchCounts.TryGetValue(adKey, out int c) ? c : 0;
@@ -1743,7 +1755,7 @@ public partial class DemoBootstrap
             });
             TInk(claimBtn, Color.white);
             var dblBtn = Btn(card.transform, "ClaimDouble", "看片双倍  +¥1,200 · +24 RP · +4 钻", 22, 504, 34, 480, 90, new Color(0.76f, 0.50f, 0.16f), () => {
-                PromptRewardedAd("daily_double_" + day, 1, "每日任务双倍补贴 (+¥1,200 · +24 RP · +4 钻)", () => {
+                WatchRewardedAdDirect("daily_double_" + day, 1, "每日任务双倍补贴 (+¥1,200 · +24 RP · +4 钻)", () => {
                     if (dailyTaskClaimedDay == day) return;
                     coins += 1200; rp += 24; diamonds += 4; dailyTaskClaimedDay = day;
                     SaveGame(); RefreshHUD(); OpenDailyTasks();
@@ -2147,7 +2159,7 @@ public partial class DemoBootstrap
                 bool hasCons = consultantDaysLeft > 0 && consultantId >= 0 && consultantId < PartnerNames.Length;
                 Color cBg = hasCons ? Color.Lerp(CardBg, new Color(0.95f, 0.70f, 0.15f), 0.25f) : Color.Lerp(CardBg, new Color(0.76f, 0.50f, 0.16f), 0.12f);
                 var cBtn = Btn(seatCard.transform, "ConsultantSlot", "", 22, sx, 22f, slotW, 140f, cBg, () => {
-                    PromptRewardedAd("hire_huo_" + day, 1, "特聘传奇顾问·霍老督办（3日全能零负面）", () => {
+                    WatchRewardedAdDirect("hire_huo_" + day, 1, "特聘传奇顾问·霍老督办（3日全能零负面）", () => {
                         consultantId = 6;
                         consultantDaysLeft += 3;
                         hasForecastSignature = false; operatingRates.Clear(); RecalcIncome();
@@ -2193,7 +2205,7 @@ public partial class DemoBootstrap
             if (isSpecial)
             {
                 var pBtn = Btn(row.transform, "HireSpecial", hired ? "在岗 " + consultantDaysLeft + "天(延)" : "看片特聘 3 天", 23, cW - 252f, 31f, 232f, 72f, new Color(0.76f, 0.50f, 0.16f), () => {
-                    PromptRewardedAd("hire_huo_" + day, 1, "特聘传奇顾问·霍老督办（3日全能零负面）", () => {
+                    WatchRewardedAdDirect("hire_huo_" + day, 1, "特聘传奇顾问·霍老督办（3日全能零负面）", () => {
                         consultantId = 6;
                         consultantDaysLeft += 3;
                         hasForecastSignature = false; operatingRates.Clear(); RecalcIncome();
@@ -2279,7 +2291,7 @@ public partial class DemoBootstrap
             var subBtn = Btn(bondBox.transform, "BondSubsidyBtn", bondSubsidized ? "已享 85 折贴息 ✓" : "看片获银行贴息 · 日供减 15%", 22, 486f, 26f, 446f, 84f,
                 bondSubsidized ? new Color(0.84f, 0.85f, 0.81f) : new Color(0.76f, 0.50f, 0.16f), () => {
                     if (bondSubsidized) { Toast("当前债券已享 15% 银行贴息"); return; }
-                    PromptRewardedAd("bond_sub_" + day + "_" + bondDaysLeft, 1, "银行贴息批文（剩余期数日供 -15%）", () => {
+                    WatchRewardedAdDirect("bond_sub_" + day + "_" + bondDaysLeft, 1, "银行贴息批文（剩余期数日供 -15%）", () => {
                         bondSubsidized = true;
                         SaveGame(); OpenCompanyScreen();
                         Toast("贴息批文生效：每期降至 ¥" + EffectiveBondDailyPayment());
@@ -2336,7 +2348,7 @@ public partial class DemoBootstrap
         var refreshBtn = Btn(contractCard.transform, "RefreshContractsBtn", rc >= 2 ? "今日换标已上限" : "看片重投标书 ↻ (" + rc + "/2)", 22, 700f, 604f, 284f, 58f,
             rc >= 2 ? new Color(0.84f, 0.85f, 0.81f) : new Color(0.76f, 0.50f, 0.16f), () => {
                 if (rc >= 2) { Toast("今日换标已达 2 次上限"); return; }
-                PromptRewardedAd("refresh_cnt_" + day, 1, "重投 2 份市政招标书", () => {
+                WatchRewardedAdDirect("refresh_cnt_" + day, 1, "重投 2 份市政招标书", () => {
                     activeContracts.Clear();
                     nextContractId += 2;
                     EnsureCompanyInitialized();
@@ -2383,7 +2395,7 @@ public partial class DemoBootstrap
                 int xRp = Mathf.RoundToInt(c.rewardRp * 1.5f);
                 int xGems = Mathf.RoundToInt(c.rewardDiamonds * 1.5f);
                 var vipBtn = Btn(box.transform, "ClaimContractVip_" + c.id, "看片专访 · ×1.5 领 ¥" + xCoins, 23, 486f, 16f, 446f, 64f, new Color(0.76f, 0.50f, 0.16f), () => {
-                    PromptRewardedAd("contract_vip_" + c.id, 1, "媒体头版专访（赏金/RP/钻石全额 ×1.5）", () => {
+                    WatchRewardedAdDirect("contract_vip_" + c.id, 1, "媒体头版专访（赏金/RP/钻石全额 ×1.5）", () => {
                         if (c.claimed) return;
                         c.claimed = true;
                         coins += xCoins; rp += xRp; diamonds += xGems;
@@ -2431,7 +2443,7 @@ public partial class DemoBootstrap
             TInk(runBtn, Color.white);
 
             var extBtn = Btn(dispCard.transform, "ExtendAutoDispatch", "观影续签 +4 天", 22, 662f, 22f, 322f, 76f, Indigo, () => {
-                PromptRewardedAd("priv_autodisp_" + day + "_" + autoDispatchDaysLeft, 1, "延长 AI 调度总控台 +4 天", () => {
+                WatchRewardedAdDirect("priv_autodisp_" + day + "_" + autoDispatchDaysLeft, 1, "延长 AI 调度总控台 +4 天", () => {
                     autoDispatchDaysLeft += 4;
                     SaveGame(); OpenCompanyScreen();
                     Toast("AI 智能调度已续期至 " + autoDispatchDaysLeft + " 天");
@@ -2442,7 +2454,7 @@ public partial class DemoBootstrap
         else
         {
             var actBtn = Btn(dispCard.transform, "ActivateAutoDispatch", "观影签批 4 天特权（一键优化 + 全网维保 -10%）", 23, 32f, 22f, cW, 76f, new Color(0.76f, 0.50f, 0.16f), () => {
-                PromptRewardedAd("priv_autodisp_" + day, 1, "AI 智能调度总控台（4天 · 维保-10%）", () => {
+                WatchRewardedAdDirect("priv_autodisp_" + day, 1, "AI 智能调度总控台（4天 · 维保-10%）", () => {
                     autoDispatchDaysLeft += 4;
                     int n = OptimizeAllLinesDispatch();
                     SaveGame(); RefreshHUD(); OpenCompanyScreen();
@@ -2465,7 +2477,7 @@ public partial class DemoBootstrap
         var turboBtn = Btn(turboCard.transform, "TurboBtn",
             hasTurbo ? "观影续签 +4 天（顶栏 4× 档位已就绪）" : "观影签批 4 天极速牌照（4× 倍速 + 科研+50%）",
             23, 32f, 22f, cW, 72f, hasTurbo ? Indigo : new Color(0.76f, 0.50f, 0.16f), () => {
-                PromptRewardedAd("priv_turbo_" + day + "_" + turboDaysLeft, 1, "4× 极速推演牌照（科研+50% · 4天）", () => {
+                WatchRewardedAdDirect("priv_turbo_" + day + "_" + turboDaysLeft, 1, "4× 极速推演牌照（科研+50% · 4天）", () => {
                     turboDaysLeft += 4;
                     timeSpeed = 4;
                     UpdateTimeText();
@@ -2489,7 +2501,7 @@ public partial class DemoBootstrap
         var subBtn = Btn(subCard.transform, "SubsidyQuickBtn", adClaimed ? "今日专款已领 ✓" : "观影申领 ¥" + grant, 24, 26f, 18f, halfW - 52f, 64f,
             adClaimed ? new Color(0.84f, 0.85f, 0.81f) : Matcha, () => {
                 if (lastAdSubsidyDay == day) { Toast("今日补贴已领，明日再来"); return; }
-                PromptRewardedAd("company_subsidy_" + day, 1, "文旅专项财政补贴 ¥" + grant, () => {
+                WatchRewardedAdDirect("company_subsidy_" + day, 1, "文旅专项财政补贴 ¥" + grant, () => {
                     if (lastAdSubsidyDay == day) return;
                     coins += grant; lastAdSubsidyDay = day;
                     SaveGame(); RefreshHUD(); OpenCompanyScreen();
@@ -2506,7 +2518,7 @@ public partial class DemoBootstrap
         huoBody.resizeTextForBestFit = true; huoBody.resizeTextMinSize = 17; huoBody.resizeTextMaxSize = 21;
         var huoBtn = Btn(huoCard.transform, "HuoQuickBtn", hasHuo ? "已在岗(剩" + consultantDaysLeft + "天)续聘" : "观影礼聘 3 天", 23, 26f, 18f, halfW - 52f, 64f,
             new Color(0.76f, 0.50f, 0.16f), () => {
-                PromptRewardedAd("hire_huo_" + day, 1, "特聘传奇顾问·霍老督办（3日全能零负面）", () => {
+                WatchRewardedAdDirect("hire_huo_" + day, 1, "特聘传奇顾问·霍老督办（3日全能零负面）", () => {
                     consultantId = 6; consultantDaysLeft += 3;
                     hasForecastSignature = false; operatingRates.Clear(); RecalcIncome();
                     SaveGame(); OpenCompanyScreen();
@@ -2609,7 +2621,7 @@ public partial class DemoBootstrap
             TInk(normal, Color.white);
 
             var vip = Btn(p.transform, "ClaimAwardVip", "看片专访 · 双倍 +¥" + (grantCoins * 2), 24, 476f, 38f, 408f, 86f, new Color(0.76f, 0.50f, 0.16f), () => {
-                PromptRewardedAd("annual_award_" + awardCycle, 1, "铁道大赏头版专访（赏金与钻石双倍）", () => {
+                WatchRewardedAdDirect("annual_award_" + awardCycle, 1, "铁道大赏头版专访（赏金与钻石双倍）", () => {
                     if (lastAwardDay >= awardCycle) return;
                     lastAwardDay = awardCycle;
                     coins += grantCoins * 2; diamonds += grantDiamonds * 2;
@@ -2875,17 +2887,43 @@ public partial class DemoBootstrap
     }
     void OpenDiamondExchangePopup()
     {
-        var popup = OpenPopup("钻石补给 · 兑换中心", 760, 880, "diamond_exchange");
+        var popup = OpenPopup("钻石补给 · 兑换中心", 1100, 880, "diamond_exchange");
         int gems = Mathf.FloorToInt(diamonds);
         float pw = 880f, pad = 36f, cw = pw - pad * 2f;
 
         // 顶部当前资产汇总条
-        var wallet = Rect("WalletCard", popup.transform, pad, 536f, cw, 92f);
+        var wallet = Rect("WalletCard", popup.transform, pad, 876f, cw, 92f);
         Rounded(wallet, Paper2);
         var walletLbl = Txt(wallet.transform,
             $"当前钻石 {gems}  ·  科研点 {Mathf.FloorToInt(rp)} RP  ·  资金 ¥{FormatCoins(coins)}",
             28, Ink, 24f, 14f, cw - 48f, 64f, TextAnchor.MiddleCenter);
         FitSingleLine(walletLbl, 28);
+
+        void AddDailySupply(string prefix, string label, float y, Action grant)
+        {
+            int claimDay = day;
+            string key = prefix + claimDay;
+            int used = adWatchCounts.TryGetValue(key, out int count) ? count : 0;
+            int remaining = Mathf.Max(0, 5 - used);
+            var button = Btn(popup.transform, key, label + $"  ·  今日剩余 {remaining}/5", 25,
+                pad, y, cw, 84f, remaining > 0 ? Matcha : Paper2, () => {
+                    if (remaining <= 0 || (adWatchCounts.TryGetValue(key, out int current) && current >= 5))
+                    { Toast("今日领取次数已用完"); return; }
+                    RequestTapTapRewardedAd(key, label, () => {
+                        int current = adWatchCounts.TryGetValue(key, out int value) ? value : 0;
+                        if (current >= 5) return;
+                        adWatchCounts[key] = current + 1;
+                        grant();
+                        RecalcIncome(); RefreshHUD(); SaveGame();
+                        OpenDiamondExchangePopup();
+                        Toast("领取成功：" + label);
+                    });
+                });
+            TInk(button, remaining > 0 ? Color.white : InkSoft);
+        }
+        AddDailySupply("free_dia_", "免费领 12 钻石（看短片）", 774f, () => diamonds += 12);
+        AddDailySupply("free_coin_", "应急金币补给：看短片 +¥3,500", 680f, () => coins += 3500);
+        AddDailySupply("free_rp_", "应急科研补给：看短片 +30 RP", 586f, () => rp += 30);
 
         void TryExchangeRp(int amount)
         {

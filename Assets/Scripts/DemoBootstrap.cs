@@ -552,7 +552,7 @@ public partial class DemoBootstrap : MonoBehaviour
         topBarDiaRt = c3.GetComponent<RectTransform>();
         var diaIcon = Rect("Icon", c3.transform, 12, 18, 52, 52); Img(diaIcon, Sakura, spriteDiamond).raycastTarget = false;
         diamondTxt = Txt(c3.transform, "20", 42, Ink, 66, 19, 102, 54, TextAnchor.MiddleCenter);
-        Btn(c3.transform, "DiamondInfo", "?", 32, 172, 14, 62, 64, Matcha, OpenDiamondExchangePopup);
+        Btn(c3.transform, "DiamondInfo", "+", 32, 172, 14, 62, 64, Matcha, OpenDiamondExchangePopup);
 
         var gb = Btn(bar.transform, "Gear", "设置", 27, 24, -32, 86, 68, CardBg, OpenAudioSettings);
         topBarGearRt = gb.GetComponent<RectTransform>();
